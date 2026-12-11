@@ -1,12 +1,13 @@
+import { redirect } from "next/navigation"
 import type { PasabuyRepository } from "@/application/ports"
-import { DEMO_OWNER_ID } from "./demo/demo-data"
-import { demoRepository } from "./demo/demo-repository"
 import { prismaRepository } from "./prisma/prisma-repository"
+import { createClient } from "./supabase/server"
 
-// Demo fallback keeps the app runnable without a database.
-export const repository: PasabuyRepository = process.env.DATABASE_URL ? prismaRepository : demoRepository
+export const repository: PasabuyRepository = prismaRepository
 
-// Replaced by the Supabase session in the auth slice.
-export function currentOwnerId() {
-  return DEMO_OWNER_ID
+/** The verified signed-in user (getClaims checks the JWT signature); sends visitors to /login. */
+export async function currentUser(): Promise<{ id: string; email: string }> {
+  const { data } = await (await createClient()).auth.getClaims()
+  if (!data?.claims?.sub) redirect("/login")
+  return { id: data.claims.sub, email: data.claims.email ?? "" }
 }
