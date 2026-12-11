@@ -1,5 +1,4 @@
 import type { OrderStatus } from "@/domain/order"
-import type { ActionType } from "@/domain/transition"
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" })
 export const formatPeso = (centavos: number) => peso.format(centavos / 100)
@@ -29,17 +28,6 @@ export function statusLabel(view: { status: OrderStatus; refundOwed: number }) {
     case "refunded": return "Refunded"
     case "handed_over": return "Handed over"
   }
-}
-
-export const ACTION_LABEL: Record<ActionType, string> = {
-  record_dp: "Record down payment",
-  mark_bought: "Mark bought",
-  set_rate: "Set exchange rate",
-  mark_sold_out: "Mark sold out",
-  record_balance: "Record balance payment",
-  edit_receipt: "Edit receipt",
-  record_refund: "Record refund",
-  hand_over: "Mark handed over",
 }
 
 export const RATE_SOURCE_LABEL = { google: "Google · receipt time", card: "Card charge" } as const

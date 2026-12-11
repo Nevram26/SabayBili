@@ -1,19 +1,24 @@
 import Link from "next/link"
 import { ArrowLeft, ArrowUpRight, Check, CircleHelp, ExternalLink, FileImage, LockKeyhole, WalletCards } from "lucide-react"
 import type { OrderView } from "@/application/queries"
-import { ACTION_LABEL, RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen, statusLabel } from "../format"
+import type { ActionType } from "@/domain/transition"
+import { RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen, statusLabel } from "../format"
 import type { CreateBatchAction } from "../components/create-batch-button"
 import { MarkBoughtForm } from "../components/mark-bought-form"
 import { SetRateForm } from "../components/set-rate-form"
-import { RecordDpForm } from "../components/record-dp-form"
+import { PaymentForm } from "../components/payment-form"
+import { ConfirmActionButton } from "../components/confirm-action-button"
 import { CopyButton } from "../components/copy-button"
 import { Shell, type Account } from "../components/shell"
 import { DetailRow, OrderStatusBadge, SectionLabel, Status } from "../components/ui"
 
 const PAYMENT_LABEL = { dp: "Down payment received", balance: "Balance payment", refund: "Refund sent" } as const
 
-export function OrderDetails({ view, account, recordDp, markBought, setRate, receiptUrl }: { account: Account; view: OrderView; recordDp: CreateBatchAction; markBought: CreateBatchAction; setRate: CreateBatchAction; receiptUrl: string | null }) {
+export type OrderActions = Record<"recordDp" | "markBought" | "setRate" | "recordBalance" | "recordRefund" | "markSoldOut" | "handOver", CreateBatchAction>
+
+export function OrderDetails({ view, account, actions, receiptUrl }: { account: Account; view: OrderView; actions: OrderActions; receiptUrl: string | null }) {
   const { order, buyer, batch, balance } = view
+  const can = (a: ActionType) => view.allowedActions.includes(a)
   const buyerPath = `/b/${buyer.viewToken}`
   return <Shell account={account} title="Order details" eyebrow={batch.name} batches={view.navBatches} activeBatchId={batch.id}>
     <Link href={`/batches/${batch.id}`} className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Back to {batch.name}</Link>
@@ -27,10 +32,14 @@ export function OrderDetails({ view, account, recordDp, markBought, setRate, rec
         <section className="rounded-[22px] border border-border bg-card p-5 md:p-6"><SectionLabel>Order timeline</SectionLabel><h3 className="mt-1 text-lg font-extrabold">Status history</h3><ol className="mt-4 flex flex-col">{order.events.map((e) => <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border py-2.5 text-sm"><span className="font-semibold">{statusLabel({ status: e.toStatus, refundOwed: 0 })}{e.note && <span className="ml-2 text-xs font-normal text-muted-foreground">{e.note}</span>}</span><span className="font-mono text-xs text-muted-foreground">{formatDateTime(e.createdAt)}</span></li>)}</ol></section>
       </div>
       <aside className="flex flex-col gap-5"><section className="rounded-[22px] bg-charcoal p-5 text-white md:p-6"><div className="flex items-center justify-between"><SectionLabel inverse>Settlement</SectionLabel><WalletCards size={17} className="text-lime" /></div>{order.finalCentavos != null && <><div className="mt-5 flex items-end justify-between"><span className="text-sm text-white/75">Final item price</span><span className="font-mono text-sm">{formatPeso(order.finalCentavos)}</span></div><div className="mt-3 flex items-end justify-between"><span className="text-sm text-white/75">Pasabuy fee</span><span className="font-mono text-sm">{formatPeso(order.feeCentavos ?? 0)}</span></div><div className="my-4 border-t border-white/15" /></>}<div className={`flex items-end justify-between ${order.finalCentavos == null ? "mt-5" : ""}`}><span className="text-sm text-white/75">Paid so far</span><span className="font-mono text-sm">{formatPeso(view.paidSoFar)}</span></div><div className="mt-5 rounded-2xl bg-white/10 p-4"><p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/75">{balance == null ? "Price pending" : balance < 0 ? "Refund owed" : "Outstanding balance"}</p><p className="mt-2 font-mono text-3xl font-medium tracking-[-0.06em] text-lime">{balance == null ? "Set rate" : formatPeso(Math.abs(balance))}</p></div>
-          {view.allowedActions.includes("record_dp") && <div className="mt-4"><RecordDpForm action={recordDp} defaultAmount={(order.dpDueCentavos / 100).toFixed(2)} /></div>}
-          {view.allowedActions.includes("mark_bought") && <div className="mt-4"><MarkBoughtForm action={markBought} atRisk={order.status === "requested"} /></div>}
-          {view.allowedActions.includes("set_rate") && order.yenAmount != null && <div className="mt-4"><SetRateForm action={setRate} yen={order.yenAmount} feePercent={batch.feePercent} feeMinCentavos={batch.feeMinCentavos} /></div>}
-          {view.allowedActions.some((a) => a !== "record_dp" && a !== "mark_bought" && a !== "set_rate") && <div className="mt-4 flex flex-col gap-2">{view.allowedActions.filter((a) => a !== "record_dp" && a !== "mark_bought" && a !== "set_rate").map((a) => <button key={a} disabled className="flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full bg-lime/40 text-sm font-bold text-charcoal">{ACTION_LABEL[a]}</button>)}<p className="text-center text-[11px] text-white/60">Saving arrives with the database slice</p></div>}</section>
+          {can("record_dp") && <div className="mt-4"><PaymentForm id="dp-amount" action={actions.recordDp} label="Down payment received (₱)" buttonLabel="Record DP" defaultAmount={(order.dpDueCentavos / 100).toFixed(2)} /></div>}
+          {can("mark_bought") && <div className="mt-4"><MarkBoughtForm action={actions.markBought} atRisk={order.status === "requested"} /></div>}
+          {can("set_rate") && order.yenAmount != null && <div className="mt-4"><SetRateForm action={actions.setRate} yen={order.yenAmount} feePercent={batch.feePercent} feeMinCentavos={batch.feeMinCentavos} /></div>}
+          {can("record_balance") && balance != null && balance > 0 && <div className="mt-4"><PaymentForm id="balance-amount" action={actions.recordBalance} label="Balance payment received (₱)" buttonLabel="Record balance payment" defaultAmount={(balance / 100).toFixed(2)} /></div>}
+          {can("record_refund") && <div className="mt-4"><PaymentForm id="refund-amount" action={actions.recordRefund} label="Refund sent (₱)" buttonLabel="Record refund" defaultAmount={(view.refundOwed / 100).toFixed(2)} /></div>}
+          {can("hand_over") && <div className="mt-4"><ConfirmActionButton action={actions.handOver} label="Hand over" confirm="Mark this order handed over to the buyer?" /></div>}
+          {can("mark_sold_out") && <div className="mt-4"><ConfirmActionButton action={actions.markSoldOut} label="Mark sold out" confirm="Mark this item sold out? The DP becomes a refund." /></div>}
+          {view.allowedActions.length === 0 && <p className="mt-4 text-center text-sm text-white/75">Closed — nothing left to do.</p>}</section>
         <section className="rounded-[22px] border border-border bg-card p-5"><SectionLabel>Share with buyer</SectionLabel><h3 className="mt-1 text-lg font-extrabold">Their private view</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">A read-only breakdown of this buyer&apos;s orders, receipts and remaining balance.</p><div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-background p-3"><LockKeyhole size={15} className="shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{buyerPath}</span><CopyButton path={buyerPath} /></div><Link href={buyerPath} className="mt-3 flex items-center justify-center gap-2 rounded-full border border-border py-2.5 text-xs font-bold hover:bg-muted">Preview buyer portal<ExternalLink size={13} /></Link></section>
         <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/50 p-4"><CircleHelp size={16} className="mt-0.5 shrink-0 text-muted-foreground" /><p className="text-xs leading-relaxed text-muted-foreground">Final prices lock to the Japan receipt and the saved rate. Hand over only when the balance is zero.</p></div>
       </aside>
