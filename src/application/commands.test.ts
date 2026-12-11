@@ -109,4 +109,10 @@ describe("recordDp", () => {
     await expect(repo.saveTransition({ orderId: id, from: "requested", to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, note: null } })).rejects.toThrow()
     expect((await repo.getOrder(id))!.payments).toHaveLength(1)
   })
+
+  it("recordDp reports a lost race instead of crashing", async () => {
+    const id = await newOrder("A")
+    const racing = { ...repo, saveTransition: () => Promise.reject(new Error("Order changed")) }
+    expect(await recordDp(racing, "A", id, { amount: "100" })).toEqual({ ok: false, error: expect.stringContaining("Refresh") })
+  })
 })

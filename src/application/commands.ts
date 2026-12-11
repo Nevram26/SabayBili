@@ -73,6 +73,10 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
   const { amount, note } = parsed.data
   const result = transition(order, { type: "record_dp", amountCentavos: amount })
   if (!result.ok) return result
-  await repo.saveTransition({ orderId, from: order.status, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
+  try {
+    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." } // stale write (e.g. double submit)
+  }
   return { ok: true }
 }
