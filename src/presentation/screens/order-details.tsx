@@ -7,6 +7,7 @@ import type { CreateBatchAction } from "../components/create-batch-button"
 import { MarkBoughtForm } from "../components/mark-bought-form"
 import { SetRateForm } from "../components/set-rate-form"
 import { PaymentForm } from "../components/payment-form"
+import { EditReceiptForm } from "../components/edit-receipt-form"
 import { ConfirmActionButton } from "../components/confirm-action-button"
 import { CopyButton } from "../components/copy-button"
 import { Shell, type Account } from "../components/shell"
@@ -14,7 +15,7 @@ import { DetailRow, OrderStatusBadge, SectionLabel, Status } from "../components
 
 const PAYMENT_LABEL = { dp: "Down payment received", balance: "Balance payment", refund: "Refund sent" } as const
 
-export type OrderActions = Record<"recordDp" | "markBought" | "setRate" | "recordBalance" | "recordRefund" | "markSoldOut" | "handOver", CreateBatchAction>
+export type OrderActions = Record<"recordDp" | "markBought" | "setRate" | "recordBalance" | "recordRefund" | "markSoldOut" | "handOver" | "editReceipt", CreateBatchAction>
 
 export function OrderDetails({ view, account, actions, receiptUrl }: { account: Account; view: OrderView; actions: OrderActions; receiptUrl: string | null }) {
   const { order, buyer, batch, balance } = view
@@ -39,6 +40,7 @@ export function OrderDetails({ view, account, actions, receiptUrl }: { account: 
           {can("record_refund") && <div className="mt-4"><PaymentForm id="refund-amount" action={actions.recordRefund} label="Refund sent (₱)" buttonLabel="Record refund" defaultAmount={(view.refundOwed / 100).toFixed(2)} /></div>}
           {can("hand_over") && <div className="mt-4"><ConfirmActionButton action={actions.handOver} label="Hand over" confirm="Mark this order handed over to the buyer?" /></div>}
           {can("mark_sold_out") && <div className="mt-4"><ConfirmActionButton action={actions.markSoldOut} label="Mark sold out" confirm="Mark this item sold out? The DP becomes a refund." /></div>}
+          {can("edit_receipt") && order.yenAmount != null && <div className="mt-4"><EditReceiptForm action={actions.editReceipt} yen={order.yenAmount} receiptAt={order.receiptAt} rate={order.status === "priced" && order.rateMicros != null && order.rateSource ? { micros: order.rateMicros, source: order.rateSource } : null} /></div>}
           {view.allowedActions.length === 0 && <p className="mt-4 text-center text-sm text-white/75">Closed — nothing left to do.</p>}</section>
         <section className="rounded-[22px] border border-border bg-card p-5"><SectionLabel>Share with buyer</SectionLabel><h3 className="mt-1 text-lg font-extrabold">Their private view</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">A read-only breakdown of this buyer&apos;s orders, receipts and remaining balance.</p><div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-background p-3"><LockKeyhole size={15} className="shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{buyerPath}</span><CopyButton path={buyerPath} /></div><Link href={buyerPath} className="mt-3 flex items-center justify-center gap-2 rounded-full border border-border py-2.5 text-xs font-bold hover:bg-muted">Preview buyer portal<ExternalLink size={13} /></Link></section>
         <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/50 p-4"><CircleHelp size={16} className="mt-0.5 shrink-0 text-muted-foreground" /><p className="text-xs leading-relaxed text-muted-foreground">Final prices lock to the Japan receipt and the saved rate. Hand over only when the balance is zero.</p></div>
