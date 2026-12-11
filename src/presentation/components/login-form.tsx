@@ -1,0 +1,19 @@
+"use client"
+
+import { useActionState } from "react"
+
+type Action = (prev: { error?: string } | undefined, formData: FormData) => Promise<{ error?: string }>
+
+export function LoginForm({ action }: { action: Action }) {
+  const [state, formAction, pending] = useActionState(action, undefined)
+  const input = "mt-2 h-12 w-full rounded-xl border border-border bg-card px-4 text-sm outline-none focus:ring-2 focus:ring-ring"
+  return <form action={formAction} className="mt-7">
+    <label className="block text-sm font-semibold" htmlFor="login-email">Email address</label>
+    <input id="login-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={input} />
+    <label className="mt-4 block text-sm font-semibold" htmlFor="login-password">Password</label>
+    <input id="login-password" name="password" type="password" required minLength={6} autoComplete="current-password" placeholder="••••••••••" className={input} />
+    {state?.error && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{state.error}</p>}
+    <button name="intent" value="signin" disabled={pending} className="mt-6 h-12 w-full rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Please wait…" : "Sign in"}</button>
+    <button name="intent" value="signup" disabled={pending} formNoValidate className="mt-3 h-12 w-full rounded-full border border-border text-sm font-bold disabled:opacity-60">Create account</button>
+  </form>
+}

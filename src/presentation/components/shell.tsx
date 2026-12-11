@@ -1,13 +1,14 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { Settings2, ShoppingBag, WalletCards } from "lucide-react"
+import { ShoppingBag, WalletCards } from "lucide-react"
 import type { NavBatch } from "@/application/queries"
 import { MobileNav } from "./mobile-nav"
 import { Wordmark } from "./ui"
 
-type Props = { title: string; eyebrow: string; batches: NavBatch[]; activeBatchId?: string; overview?: boolean; children: ReactNode; action?: ReactNode }
+export type Account = { email: string; signOut: () => Promise<void> }
+type Props = { account: Account; title: string; eyebrow: string; batches: NavBatch[]; activeBatchId?: string; overview?: boolean; children: ReactNode; action?: ReactNode }
 
-export function Shell({ title, eyebrow, batches, activeBatchId, overview, children, action }: Props) {
+export function Shell({ account, title, eyebrow, batches, activeBatchId, overview, children, action }: Props) {
   const mobileLinks = [{ label: "Overview", href: "/batches" }, ...batches.map((b) => ({ label: b.name, href: `/batches/${b.id}` }))]
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -29,11 +30,7 @@ export function Shell({ title, eyebrow, batches, activeBatchId, overview, childr
           </nav>
         </div>
         <div className="mt-auto p-4">
-          <div className="mb-3 rounded-2xl border border-border bg-background p-3">
-            <div className="flex items-center justify-between"><span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Preview mode</span><span className="size-2 rounded-full bg-lime" /></div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Sample records only. Changes won&apos;t be saved.</p>
-          </div>
-          <Link href="/login" className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted"><span className="grid size-9 place-items-center rounded-full bg-charcoal font-mono text-xs font-bold text-lime">OR</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">Organizer</span><span className="block text-xs text-muted-foreground">Demo account</span></span><Settings2 size={16} className="text-muted-foreground" /></Link>
+          <div className="flex items-center gap-3 px-3 py-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-charcoal font-mono text-xs font-bold uppercase text-lime">{account.email.slice(0, 2)}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{account.email}</span><form action={account.signOut}><button className="text-xs text-muted-foreground underline hover:text-foreground">Sign out</button></form></span></div>
         </div>
       </aside>
       <div className="lg:pl-[248px]">
@@ -43,7 +40,6 @@ export function Shell({ title, eyebrow, batches, activeBatchId, overview, childr
             <div><p className="font-mono text-[10px] uppercase tracking-[0.17em] text-muted-foreground">{eyebrow}</p><h1 className="mt-0.5 text-lg font-extrabold tracking-tight md:text-xl">{title}</h1></div>
           </div>
           <div className="flex items-center gap-2 md:gap-3">
-            <span className="hidden rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:inline-flex">Demo data</span>
             {action}
           </div>
         </header>

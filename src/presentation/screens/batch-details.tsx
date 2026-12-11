@@ -4,12 +4,12 @@ import type { BatchView } from "@/application/queries"
 import { formatDate, formatPeso } from "../format"
 import { CopyButton } from "../components/copy-button"
 import { OrderTable } from "../components/order-table"
-import { Shell } from "../components/shell"
+import { Shell, type Account } from "../components/shell"
 import { Metric, SectionLabel, Status } from "../components/ui"
 
-export function BatchDetails({ view }: { view: BatchView }) {
+export function BatchDetails({ view, account }: { account: Account; view: BatchView }) {
   const { batch, numbers, groups } = view
-  return <Shell title={batch.name} eyebrow="Batch details" batches={view.navBatches} activeBatchId={batch.id}>
+  return <Shell account={account} title={batch.name} eyebrow="Batch details" batches={view.navBatches} activeBatchId={batch.id}>
     <Link href="/batches" className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />All batches</Link>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="flex items-center gap-3"><h2 className="text-3xl font-black tracking-[-0.05em] md:text-4xl">{batch.name}</h2><Status tone={view.settled ? "neutral" : "lime"}>{view.settled ? "Settled" : "In progress"}</Status></div><p className="mt-2 text-sm text-muted-foreground">Created {formatDate(batch.createdAt)}</p></div><button disabled title="Saving arrives with the database slice" className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-full bg-charcoal px-4 text-sm font-bold text-white/60"><Plus size={16} />Add order (preview)</button></div>
     <div className="grid gap-3 sm:grid-cols-3"><Metric featured label="Spent with no DP" value={formatPeso(numbers.spentNoDpCentavos)} note="Bought without a down payment" icon={ArrowUpRight} /><Metric label="To collect" value={formatPeso(numbers.toCollectCentavos)} note="Positive balances in this batch" icon={ArrowDownLeft} /><Metric label="Refunds owed" value={formatPeso(numbers.refundsOwedCentavos)} note="Money to return to buyers" icon={ArrowLeft} /></div>

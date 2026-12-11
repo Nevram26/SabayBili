@@ -3,15 +3,15 @@ import { ArrowLeft, ArrowUpRight, Check, CircleHelp, ExternalLink, FileImage, Lo
 import type { OrderView } from "@/application/queries"
 import { ACTION_LABEL, RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen, statusLabel } from "../format"
 import { CopyButton } from "../components/copy-button"
-import { Shell } from "../components/shell"
+import { Shell, type Account } from "../components/shell"
 import { DetailRow, OrderStatusBadge, SectionLabel, Status } from "../components/ui"
 
 const PAYMENT_LABEL = { dp: "Down payment received", balance: "Balance payment", refund: "Refund sent" } as const
 
-export function OrderDetails({ view }: { view: OrderView }) {
+export function OrderDetails({ view, account }: { account: Account; view: OrderView }) {
   const { order, buyer, batch, balance } = view
   const buyerPath = `/b/${buyer.viewToken}`
-  return <Shell title="Order details" eyebrow={batch.name} batches={view.navBatches} activeBatchId={batch.id}>
+  return <Shell account={account} title="Order details" eyebrow={batch.name} batches={view.navBatches} activeBatchId={batch.id}>
     <Link href={`/batches/${batch.id}`} className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Back to {batch.name}</Link>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,.8fr)]">
       <div className="flex flex-col gap-5">
