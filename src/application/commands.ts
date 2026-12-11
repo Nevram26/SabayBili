@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { dpDue, parsePeso } from "@/domain/money"
 import type { Batch, Order } from "@/domain/order"
+import { transition } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
 
 const pct = (fallback: number) => z.coerce.number("Enter a whole number.").int("Enter a whole number.").min(0).max(100, "Must be 0 to 100.").default(fallback)
@@ -55,4 +56,23 @@ export async function addOrder(repo: PasabuyRepository, ownerId: string, batchId
   const buyer = buyerId !== undefined ? { id: buyerId } : { name: buyerName!, contact: buyerContact ?? null, viewToken: randomBytes(32).toString("base64url") }
   const order = await repo.createOrder({ batchId, item, link: link ?? null, estimateCentavos: estimate, dpDueCentavos: dpDue(estimate, batch.dpPercent), buyer })
   return { ok: true, order }
+}
+
+export const recordDpInput = z.object({
+  amount: pesos,
+  note: optional(z.string().trim().max(200, "Note is too long (200 max).")),
+})
+
+/** The new status comes only from transition(); nothing status-like is read from `raw`. */
+export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = recordDpInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  const { amount, note } = parsed.data
+  const result = transition(order, { type: "record_dp", amountCentavos: amount })
+  if (!result.ok) return result
+  await repo.saveTransition({ orderId, from: order.status, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
+  return { ok: true }
 }

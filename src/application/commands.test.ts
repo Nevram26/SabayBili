@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
-import { addOrder, createBatch } from "./commands"
+import { addOrder, createBatch, recordDp } from "./commands"
 import { getBatchView, getOverview } from "./queries"
 
 describe("createBatch", () => {
@@ -72,5 +72,41 @@ describe("addOrder", () => {
     const batchId = await newBatch("A")
     const r = await addOrder(repo, "A", batchId, { item: "x", estimate: "8000", buyerName: "Z", ownerId: "B", status: "paid", dpDueCentavos: 1, dpDue: 1, batchId: "other" })
     expect(r.ok && r.order).toMatchObject({ status: "requested", dpDueCentavos: 200000, batchId })
+  })
+})
+
+describe("recordDp", () => {
+  const newOrder = async (owner: string) => {
+    const b = await createBatch(repo, owner, { name: "Trip" })
+    if (!b.ok) throw new Error(b.error)
+    const o = await addOrder(repo, owner, b.batch.id, { item: "x", estimate: "8000", buyerName: "Z" })
+    if (!o.ok) throw new Error(o.error)
+    return o.order.id
+  }
+
+  it("moves requested to dp_paid with a payment and an event, once", async () => {
+    const id = await newOrder("A")
+    expect(await recordDp(repo, "A", id, { amount: "2,000", note: "GCash 1234", status: "paid" })).toEqual({ ok: true })
+    const order = (await repo.getOrder(id))!
+    expect(order.status).toBe("dp_paid")
+    expect(order.payments).toMatchObject([{ kind: "dp", amountCentavos: 200000, note: "GCash 1234" }])
+    expect(order.events.map((e) => e.toStatus)).toEqual(["requested", "dp_paid"])
+    expect((await recordDp(repo, "A", id, { amount: "2000" })).ok).toBe(false)
+    expect((await repo.getOrder(id))!.payments).toHaveLength(1)
+  })
+
+  it("refuses zero, negative, garbage and a non-owner", async () => {
+    const id = await newOrder("A")
+    for (const amount of ["0", "-5", "abc", "", "1.234"]) expect((await recordDp(repo, "A", id, { amount })).ok).toBe(false)
+    expect((await recordDp(repo, "B", id, { amount: "100" })).ok).toBe(false)
+    expect((await recordDp(repo, "A", "missing", { amount: "100" })).ok).toBe(false)
+    expect((await repo.getOrder(id))!.status).toBe("requested")
+  })
+
+  it("a stale write fails instead of double-recording", async () => {
+    const id = await newOrder("A")
+    await recordDp(repo, "A", id, { amount: "100" })
+    await expect(repo.saveTransition({ orderId: id, from: "requested", to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, note: null } })).rejects.toThrow()
+    expect((await repo.getOrder(id))!.payments).toHaveLength(1)
   })
 })
