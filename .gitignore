@@ -32,3 +32,6 @@ next-env.d.ts
 # local tooling
 graphify-out/
 .playwright-mcp/
+
+# Claude Code agent worktrees
+.claude/worktrees/
