@@ -5,6 +5,7 @@ const withLedger = { payments: { orderBy: { createdAt: "asc" } }, events: { orde
 
 export const prismaRepository: PasabuyRepository = {
   listBatches: (ownerId) => db().batch.findMany({ where: { ownerId }, orderBy: { createdAt: "desc" } }),
+  createBatch: (data) => db().batch.create({ data }),
   getBatch: (id) => db().batch.findUnique({ where: { id } }),
   listBuyers: (batchId) => db().buyer.findMany({ where: { batchId } }),
   listOrdersByBatch: (batchId) => db().order.findMany({ where: { batchId }, orderBy: { createdAt: "asc" }, include: withLedger }),

@@ -1,8 +1,8 @@
 import type { Batch, Buyer, Order } from "@/domain/order"
 
-/** Read-only for now; writes arrive with the Prisma slice. */
 export interface PasabuyRepository {
   listBatches(ownerId: string): Promise<Batch[]>
+  createBatch(input: Omit<Batch, "id" | "createdAt">): Promise<Batch>
   getBatch(id: string): Promise<Batch | null>
   listBuyers(batchId: string): Promise<Buyer[]>
   listOrdersByBatch(batchId: string): Promise<Order[]>
