@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { parseRate, dpDue, finalCentavos, pasabuyFee, paidSoFar, balance, refundOwed } from "./money"
+import { parsePeso, parseRate, dpDue, finalCentavos, pasabuyFee, paidSoFar, balance, refundOwed } from "./money"
 import type { Ledger } from "./order"
 
 const ledger = (o: Partial<Ledger>): Ledger => ({ status: "priced", estimateCentavos: 100000, finalCentavos: null, feeCentavos: null, payments: [], ...o })
@@ -10,6 +10,15 @@ describe("money", () => {
     expect(parseRate("0.385")).toBe(385000)
     expect(parseRate("0.3850")).toBe(385000)
     for (const bad of ["0", "-1", "abc", "", "0.1234567"]) expect(() => parseRate(bad)).toThrow()
+  })
+  it("parsePeso", () => {
+    expect(parsePeso("8000")).toBe(800000)
+    expect(parsePeso(" ₱8,000 ")).toBe(800000)
+    expect(parsePeso("8,000.5")).toBe(800050)
+    expect(parsePeso("8000.50")).toBe(800050)
+    expect(parsePeso("0")).toBe(0)
+    expect(parsePeso("0.07")).toBe(7)
+    for (const bad of ["", "abc", "-5", "1.234", "1,00,0", "1.", ".5"]) expect(() => parsePeso(bad)).toThrow()
   })
   it("pasabuyFee", () => {
     expect(pasabuyFee(762300, 10, 15000)).toBe(76230)

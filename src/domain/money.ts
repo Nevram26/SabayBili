@@ -11,6 +11,15 @@ export function parseRate(input: string): number {
   return micros
 }
 
+/** "8,000.5" -> 800050 centavos. Integer math only; bad comma grouping ("1,00,0") is rejected. Zero is allowed. */
+export function parsePeso(input: string): number {
+  const match = /^₱?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(input.trim())
+  if (!match) throw new Error("Enter an amount in pesos, like 8000 or 8,000.50")
+  const centavos = Number(match[1].replaceAll(",", "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"))
+  if (!Number.isSafeInteger(centavos)) throw new Error("Amount is too large")
+  return centavos
+}
+
 export function dpDue(estimateCentavos: number, dpPercent: number): number {
   if (!Number.isInteger(estimateCentavos) || estimateCentavos < 0 || !Number.isInteger(dpPercent) || dpPercent < 0 || dpPercent > 100) {
     throw new Error("Invalid down payment inputs")
