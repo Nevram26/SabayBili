@@ -3,7 +3,7 @@ import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
 import { demoReceiptStorage } from "../infrastructure/demo/demo-receipt-storage"
 import { balance, refundOwed } from "../domain/money"
 import { allowedActions } from "../domain/transition"
-import { addOrder, createBatch, handOver, markBought, markSoldOut, recordBalance, recordDp, recordRefund, setRate } from "./commands"
+import { addOrder, createBatch, editReceipt, handOver, markBought, markSoldOut, recordBalance, recordDp, recordRefund, setRate } from "./commands"
 
 const now = new Date("2026-12-19T00:00:00Z")
 
@@ -141,5 +141,51 @@ describe("markSoldOut and handOver", () => {
     expect(order.events.at(-1)?.note).toBe("Sold out · nothing was paid, order closed")
     expect(refundOwed(order)).toBe(0)
     expect(allowedActions(order)).toEqual([])
+  })
+})
+
+describe("editReceipt", () => {
+  const jpg = () => new File(["y"], "new.jpg", { type: "image/jpeg" })
+  const form = (over: Record<string, unknown> = {}) => ({ yen: "19,800", receiptAt: "2026-12-18T14:32", receipt: new File([], ""), ...over })
+  const edit = (id: string, over: Record<string, unknown> = {}, storage = demoReceiptStorage()) => editReceipt(repo, storage, "A", id, form(over), now).then((r) => ({ r, storage }))
+
+  it("priced Onitsuka: rate 0.3900 reprices to 7,722 + 772.20 and logs it", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800", rate: "0.3850" })
+    const oldPath = (await get(id)).receiptPath
+    const { r, storage } = await edit(id, { rate: "0.3900", source: "card" })
+    expect(r).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order).toMatchObject({ status: "priced", rateMicros: 390000, rateSource: "card", finalCentavos: 772200, feeCentavos: 77220, receiptPath: oldPath })
+    expect(storage.files.size).toBe(0)
+    expect(balance(order)).toBe(649420)
+    expect(order.events.at(-1)?.note).toBe("Receipt and rate corrected")
+  })
+
+  it("is refused after a balance payment", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800", rate: "0.3850" })
+    await recordBalance(repo, "A", id, { amount: "100" })
+    const { r, storage } = await edit(id, { yen: "20,000", receipt: jpg() })
+    expect(r.ok).toBe(false)
+    expect(storage.files.size).toBe(0)
+    expect((await get(id)).yenAmount).toBe(19800)
+  })
+
+  it("a bought order keeps its old photo without a new file, and takes a new one with it", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800" })
+    const oldPath = (await get(id)).receiptPath
+    expect((await edit(id, { yen: "20,000" })).r).toEqual({ ok: true })
+    expect(await get(id)).toMatchObject({ status: "bought", yenAmount: 20000, receiptPath: oldPath })
+    const { r, storage } = await edit(id, { receipt: jpg() })
+    expect(r).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.receiptPath).not.toBe(oldPath)
+    expect(storage.files.has(order.receiptPath!)).toBe(true)
+    expect(order.events.at(-1)?.note).toBe("Receipt corrected")
+  })
+
+  it("refuses bad input, a future time and another owner", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800" })
+    for (const over of [{ yen: "0" }, { yen: "abc" }, { receiptAt: "nope" }, { receiptAt: "2026-12-19T09:01" }, { receipt: new File(["x"], "r.pdf", { type: "application/pdf" }) }]) expect((await edit(id, over)).r.ok).toBe(false)
+    expect((await editReceipt(repo, demoReceiptStorage(), "B", id, form(), now)).ok).toBe(false)
   })
 })

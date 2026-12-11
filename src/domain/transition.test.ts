@@ -40,10 +40,16 @@ describe("transition", () => {
     expect(status(transition(priced, { type: "record_balance", amountCentavos: 10000 }))).toBe("priced")
     expect(status(transition(priced, { type: "record_balance", amountCentavos: 40000 }))).toBe("paid")
   })
-  it("edit_receipt refused once a balance payment exists", () => {
-    const b = o({ status: "priced", finalCentavos: 1, feeCentavos: 1 })
-    expect(status(transition(b, { type: "edit_receipt" }))).toBe("priced")
-    expect(transition({ ...b, payments: [{ kind: "balance", amountCentavos: 1 }] }, { type: "edit_receipt" }).ok).toBe(false)
+  it("edit_receipt: bought stays bought, priced reprices, locked after a balance payment", () => {
+    const edit = (over: Partial<Extract<OrderAction, { type: "edit_receipt" }>> = {}): OrderAction => ({ type: "edit_receipt", yenAmount: 1000, receiptAt: new Date("2026-01-09"), now, finalCentavos: 50000, feeCentavos: 15000, ...over })
+    expect(status(transition(o({ status: "bought" }), edit({ finalCentavos: null, feeCentavos: null })))).toBe("bought")
+    const priced = o({ status: "priced", finalCentavos: 1, feeCentavos: 1, payments: [dp(20000)] })
+    expect(status(transition(priced, edit()))).toBe("priced")
+    expect(status(transition(priced, edit({ finalCentavos: 5000, feeCentavos: 1000 })))).toBe("paid")
+    expect(transition(priced, edit({ finalCentavos: null, feeCentavos: null })).ok).toBe(false)
+    expect(transition(priced, edit({ yenAmount: 0 })).ok).toBe(false)
+    expect(transition(priced, edit({ receiptAt: new Date("2026-02-01") })).ok).toBe(false)
+    expect(transition({ ...priced, payments: [{ kind: "balance", amountCentavos: 1 }] }, edit()).ok).toBe(false)
   })
   it("record_refund", () => {
     const sold = o({ status: "sold_out", payments: [dp(75000)] })

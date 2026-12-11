@@ -207,3 +207,45 @@ export const markSoldOut = (repo: PasabuyRepository, ownerId: string, orderId: s
   simpleAction(repo, ownerId, orderId, { type: "mark_sold_out" }, (o) => (o.payments.length ? "Sold out in Japan" : "Sold out · nothing was paid, order closed"))
 
 export const handOver = (repo: PasabuyRepository, ownerId: string, orderId: string) => simpleAction(repo, ownerId, orderId, { type: "hand_over" }, () => "Handed over")
+
+export const editReceiptInput = markBoughtInput.omit({ receipt: true }).extend({
+  // An untouched file input arrives as an empty File: keep the old photo.
+  receipt: z.preprocess((v) => (v instanceof File && v.size === 0 ? undefined : v), markBoughtInput.shape.receipt.optional()),
+  rate: optional(setRateInput.shape.rate),
+  source: optional(setRateInput.shape.source),
+})
+
+/** Corrects the receipt (and, once priced, the rate); price and fee are recomputed here. Like markBought, transition() runs before any upload. */
+export async function editReceipt(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = editReceiptInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  const { yen: yenAmount, receiptAt, receipt, rate, source } = parsed.data
+  const priced = order.status === "priced"
+  const rateMicros = rate ?? order.rateMicros
+  const rateSource = source ?? order.rateSource
+  const final = priced && rateMicros != null ? finalCentavos(yenAmount, rateMicros) : null
+  const fee = final === null ? null : pasabuyFee(final, batch.feePercent, batch.feeMinCentavos)
+  const result = transition(order, { type: "edit_receipt", yenAmount, receiptAt, now, finalCentavos: final, feeCentavos: fee })
+  if (!result.ok) return result
+  const path = receipt ? receiptPath(ownerId, orderId, receipt) : order.receiptPath
+  if (receipt) {
+    try {
+      await storage.upload(path!, receipt)
+    } catch {
+      return { ok: false, error: "Couldn't upload the receipt. Try again." }
+    }
+  }
+  const rateChanged = priced && (rateMicros !== order.rateMicros || rateSource !== order.rateSource)
+  try {
+    await repo.saveTransition({
+      orderId, from: order.status, version: order.version, to: result.status, note: rateChanged ? "Receipt and rate corrected" : "Receipt corrected",
+      fields: { yenAmount, receiptAt, receiptPath: path, ...(priced && { rateMicros, rateSource, finalCentavos: final, feeCentavos: fee }) },
+    })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." }
+  }
+  return { ok: true }
+}

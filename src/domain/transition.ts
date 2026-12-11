@@ -7,7 +7,7 @@ export type OrderAction =
   | { type: "set_rate"; finalCentavos: number; feeCentavos: number }
   | { type: "mark_sold_out" }
   | { type: "record_balance"; amountCentavos: number }
-  | { type: "edit_receipt" }
+  | { type: "edit_receipt"; yenAmount: number; receiptAt: Date; now: Date; finalCentavos: number | null; feeCentavos: number | null }
   | { type: "record_refund"; amountCentavos: number }
   | { type: "hand_over" }
 export type ActionType = OrderAction["type"]
@@ -29,6 +29,15 @@ const hasBalancePayment = (o: Ledger) => o.payments.some((p) => p.kind === "bala
 const ok = (status: OrderStatus): TransitionResult => ({ ok: true, status })
 const fail = (error: string): TransitionResult => ({ ok: false, error })
 
+/** New price and fee for a bought order: paid if what is already paid covers it, priced otherwise. */
+function repriced(order: Ledger, finalCentavos: number | null, feeCentavos: number | null): TransitionResult {
+  if (finalCentavos === null || feeCentavos === null || !positiveInt(finalCentavos) || !Number.isInteger(feeCentavos) || feeCentavos < 0) {
+    return fail("Final price must be positive and fee must be zero or more")
+  }
+  const due = balance({ ...order, finalCentavos, feeCentavos })
+  return ok(due !== null && due <= 0 ? "paid" : "priced")
+}
+
 export function transition(order: Ledger, action: OrderAction): TransitionResult {
   if (!FROM[action.type].includes(order.status)) {
     return fail(`Cannot ${action.type.replaceAll("_", " ")} while order is ${order.status.replaceAll("_", " ")}`)
@@ -41,13 +50,8 @@ export function transition(order: Ledger, action: OrderAction): TransitionResult
       if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future")
       if (!action.receiptPath.trim()) return fail("A receipt is required")
       return ok("bought")
-    case "set_rate": {
-      if (!positiveInt(action.finalCentavos) || !Number.isInteger(action.feeCentavos) || action.feeCentavos < 0) {
-        return fail("Final price must be positive and fee must be zero or more")
-      }
-      const due = balance({ ...order, finalCentavos: action.finalCentavos, feeCentavos: action.feeCentavos })
-      return ok(due !== null && due <= 0 ? "paid" : "priced")
-    }
+    case "set_rate":
+      return repriced(order, action.finalCentavos, action.feeCentavos)
     case "mark_sold_out":
       return ok("sold_out")
     case "record_balance": {
@@ -57,7 +61,10 @@ export function transition(order: Ledger, action: OrderAction): TransitionResult
       return ok(due - action.amountCentavos <= 0 ? "paid" : "priced")
     }
     case "edit_receipt":
-      return hasBalancePayment(order) ? fail("Receipt is locked once a balance payment is recorded") : ok(order.status)
+      if (hasBalancePayment(order)) return fail("Receipt is locked once a balance payment is recorded")
+      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number")
+      if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future")
+      return order.status === "bought" ? ok("bought") : repriced(order, action.finalCentavos, action.feeCentavos)
     case "record_refund": {
       if (!positiveInt(action.amountCentavos)) return fail("Amount must be a positive whole number of centavos")
       const owed = refundOwed(order)
