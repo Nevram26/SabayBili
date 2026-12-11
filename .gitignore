@@ -18,6 +18,10 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+
+# generated Prisma client
+/src/generated/
 
 # vercel
 .vercel
