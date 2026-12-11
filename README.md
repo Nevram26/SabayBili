@@ -15,15 +15,19 @@ npm test           # money + status rules (Vitest)
 npm run typecheck
 ```
 
-Demo routes: `/batches`, `/batches/tokyo-dec`, `/orders/<id>`, and a buyer link `/b/<token>` (open one from an order page).
+Routes: `/login`, `/batches`, `/batches/<id>`, `/orders/<id>`, and the public buyer link `/b/<token>`.
 
 ## Database (Supabase)
 
-Without `DATABASE_URL` the app serves in-memory demo data. To use Postgres:
+The app needs Postgres and Supabase Auth:
 
 1. Create a Supabase project, then **Connect**.
 2. `cp .env.example .env`; put the **Transaction pooler** URL in `DATABASE_URL` and the **Session pooler** URL in `DIRECT_URL`.
-3. `npm run db:migrate` then `npm run db:seed` (loads the demo orders; safe to re-run).
+3. **Project Settings -> API Keys**: set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+4. **Authentication -> Sign In / Providers -> Email**: turn **Confirm email** off for the demo.
+5. `npm run db:migrate`, then `npm run dev` and sign up at `/login`.
+6. Optional demo data: copy your user id (**Authentication -> Users**) into `SEED_OWNER_ID`, then `npm run db:seed`
+   (safe to re-run) to load the sample batches into your account.
 
 ## Structure (clean architecture)
 
@@ -35,7 +39,7 @@ src/
     transition.ts    transition(order, action) — the only place a status changes; allowedActions()
     dashboard.ts     Spent with no DP, To collect, Refunds owed
   application/     Repository port + read use cases (ownership check lives here)
-  infrastructure/  Adapters: in-memory demo repository, Prisma repository (picked in repository.ts)
+  infrastructure/  Adapters: Prisma repository, Supabase auth, in-memory demo repository (seed source + test fake)
   presentation/    React screens and components (server-first, small client islands)
   app/             Next.js routes — thin composition root
 prisma/            schema.prisma, migrations/ (incl. RLS), seed.ts
