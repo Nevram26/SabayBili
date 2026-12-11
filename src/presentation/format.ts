@@ -31,3 +31,6 @@ export function statusLabel(view: { status: OrderStatus; refundOwed: number }) {
 }
 
 export const RATE_SOURCE_LABEL = { google: "Google · receipt time", card: "Card charge" } as const
+
+/** History has no past ledger, so a sold-out step can't know if a refund was owed then. */
+export const eventLabel = (status: OrderStatus) => (status === "sold_out" ? "Sold out" : statusLabel({ status, refundOwed: 0 }))
