@@ -4,6 +4,7 @@ import { dpDue, parsePeso } from "@/domain/money"
 import type { Batch, Order } from "@/domain/order"
 import { transition } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
+import { checkReceiptFile, parseJapanTime, receiptPath, type ReceiptStorage } from "./receipts"
 
 const pct = (fallback: number) => z.coerce.number("Enter a whole number.").int("Enter a whole number.").min(0).max(100, "Must be 0 to 100.").default(fallback)
 
@@ -77,6 +78,52 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
     await repo.saveTransition({ orderId, from: order.status, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." } // stale write (e.g. double submit)
+  }
+  return { ok: true }
+}
+
+const yen = z
+  .string("Enter the yen amount.")
+  .trim()
+  .regex(/^(\d{1,3}(,\d{3})+|\d+)$/, "Enter the yen amount as a whole number.")
+  .transform((s) => Number(s.replaceAll(",", "")))
+  .refine((n) => n > 0, "Yen amount must be more than zero.")
+  .refine((n) => n <= 10_000_000, "Yen amount can be at most ¥10,000,000.")
+
+export const markBoughtInput = z.object({
+  yen,
+  receiptAt: z.string("Enter the receipt date and time").transform((s, ctx) => {
+    const at = parseJapanTime(s.trim())
+    if (!at) ctx.addIssue({ code: "custom", message: "Enter the receipt date and time" })
+    return at ?? z.NEVER
+  }),
+  receipt: z.instanceof(File, { error: "Choose a receipt photo" }).superRefine((f, ctx) => {
+    const error = checkReceiptFile(f)
+    if (error) ctx.addIssue({ code: "custom", message: error })
+  }),
+})
+
+/** Status comes only from transition(), which runs before the upload so an illegal action never leaves an orphan file. */
+export async function markBought(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = markBoughtInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  const { yen: yenAmount, receiptAt, receipt } = parsed.data
+  const path = receiptPath(ownerId, orderId, receipt)
+  const result = transition(order, { type: "mark_bought", yenAmount, receiptAt, receiptPath: path, now })
+  if (!result.ok) return result
+  try {
+    await storage.upload(path, receipt)
+  } catch {
+    return { ok: false, error: "Couldn't upload the receipt. Try again." }
+  }
+  // ponytail: a failed DB write after a successful upload leaves an orphan object; add a cleanup job if it ever matters.
+  try {
+    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : "Bought in Japan", fields: { yenAmount, receiptAt, receiptPath: path } })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." }
   }
   return { ok: true }
 }

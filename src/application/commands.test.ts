@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
-import { addOrder, createBatch, recordDp } from "./commands"
+import { demoReceiptStorage } from "../infrastructure/demo/demo-receipt-storage"
+import { addOrder, createBatch, markBought, recordDp } from "./commands"
 import { getBatchView, getOverview } from "./queries"
 
 describe("createBatch", () => {
@@ -114,5 +115,65 @@ describe("recordDp", () => {
     const id = await newOrder("A")
     const racing = { ...repo, saveTransition: () => Promise.reject(new Error("Order changed")) }
     expect(await recordDp(racing, "A", id, { amount: "100" })).toEqual({ ok: false, error: expect.stringContaining("Refresh") })
+  })
+})
+
+describe("markBought", () => {
+  const now = new Date("2026-12-19T00:00:00Z")
+  const jpg = () => new File(["x"], "r.jpg", { type: "image/jpeg" })
+  const setup = async (estimate: string, dp?: string) => {
+    const b = await createBatch(repo, "A", { name: "Trip" })
+    if (!b.ok) throw new Error(b.error)
+    const o = await addOrder(repo, "A", b.batch.id, { item: "x", estimate, buyerName: "Z" })
+    if (!o.ok) throw new Error(o.error)
+    if (dp) await recordDp(repo, "A", o.order.id, { amount: dp })
+    return o.order.id
+  }
+  const bought = (id: string, over: Record<string, unknown> = {}, owner = "A", storage = demoReceiptStorage()) =>
+    markBought(repo, storage, owner, id, { yen: "19,800", receiptAt: "2026-12-18T14:32", receipt: jpg(), ...over }, now).then((r) => ({ r, storage }))
+
+  it("locks yen, receipt time (JST to UTC) and the stored photo", async () => {
+    const id = await setup("8,000", "2000")
+    const { r, storage } = await bought(id)
+    expect(r).toEqual({ ok: true })
+    const order = (await repo.getOrder(id))!
+    expect(order).toMatchObject({ status: "bought", yenAmount: 19800 })
+    expect(order.receiptAt?.toISOString()).toBe("2026-12-18T05:32:00.000Z")
+    expect(storage.files.has(order.receiptPath!)).toBe(true)
+    expect(order.events.at(-1)?.note).toBe("Bought in Japan")
+  })
+
+  it("flags a purchase with no DP as at risk", async () => {
+    const id = await setup("1,000")
+    expect((await bought(id, { yen: "2480" })).r).toEqual({ ok: true })
+    expect((await repo.getOrder(id))!.events.at(-1)).toMatchObject({ fromStatus: "requested", toStatus: "bought", note: "Bought with no DP (at risk)" })
+  })
+
+  it("refuses bad input and uploads nothing", async () => {
+    const id = await setup("8,000", "2000")
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "b.jpg", { type: "image/jpeg" })
+    const bad = [{ receiptAt: "2026-12-19T09:01" }, { receiptAt: "nope" }, { receipt: undefined }, { receipt: big }, { receipt: new File(["x"], "r.pdf", { type: "application/pdf" }) }, { yen: "0" }, { yen: "abc" }, { yen: "10,000,001" }]
+    for (const over of bad) {
+      const { r, storage } = await bought(id, over)
+      expect(r.ok).toBe(false)
+      expect(storage.files.size).toBe(0)
+    }
+    expect((await repo.getOrder(id))!.status).toBe("dp_paid")
+  })
+
+  it("refuses another owner and a second purchase without a second upload", async () => {
+    const id = await setup("8,000", "2000")
+    expect((await bought(id, {}, "B")).r.ok).toBe(false)
+    expect((await bought(id)).r.ok).toBe(true)
+    const again = await bought(id)
+    expect(again.r.ok).toBe(false)
+    expect(again.storage.files.size).toBe(0)
+  })
+
+  it("reports an upload failure and leaves the order alone", async () => {
+    const id = await setup("8,000", "2000")
+    const down = { ...demoReceiptStorage(), upload: () => Promise.reject(new Error("down")) }
+    expect((await bought(id, {}, "A", down)).r).toEqual({ ok: false, error: "Couldn't upload the receipt. Try again." })
+    expect((await repo.getOrder(id))!.status).toBe("dp_paid")
   })
 })
