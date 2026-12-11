@@ -69,3 +69,10 @@
   }
 }
 
+
+/* Dialogs rise in; the backdrop fades. */
+.modal[open] { animation: modal-in 180ms ease-out; }
+.modal[open]::backdrop { animation: backdrop-in 180ms ease-out; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .modal[open], .modal[open]::backdrop { animation: none; } }
