@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { RECEIPT_MAX_BYTES, checkReceiptFile, receiptPath } from "./receipts"
+import { RECEIPT_MAX_BYTES, checkReceiptFile, parseJapanTime, receiptPath } from "./receipts"
+
+describe("parseJapanTime", () => {
+  it("reads datetime-local as Japan time", () => {
+    expect(parseJapanTime("2026-12-18T14:32")?.toISOString()).toBe("2026-12-18T05:32:00.000Z")
+    expect(parseJapanTime("2026-01-01T03:00:30")?.toISOString()).toBe("2025-12-31T18:00:30.000Z")
+  })
+  it("rejects garbage and impossible dates", () => {
+    for (const v of ["", "nope", "2026-13-01T10:00", "2026-02-30T10:00", "2026-12-18T24:00", "2026-12-18"]) expect(parseJapanTime(v)).toBeNull()
+  })
+})
 
 const file = (type: string, size = 10) => new File([new Uint8Array(size)], "r", { type })
 
