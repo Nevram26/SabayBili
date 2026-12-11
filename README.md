@@ -3,8 +3,8 @@
 A shared money record between a pasabuy organizer and her buyers: the down payment, a price locked to the
 Japan receipt, and a balance both sides can see.
 
-> Status: UI + business rules, with a Prisma/Supabase adapter. Auth and receipt uploads are the next slices —
-> they plug into the repository port without touching the domain or the screens.
+> Status: sign-in, batches, orders, DP payments, receipt photos (private bucket, signed URLs) and the price lock
+> work end to end. Settlement, refunds and handover are next.
 
 ## Run it
 
@@ -23,7 +23,8 @@ The app needs Postgres and Supabase Auth:
 
 1. Create a Supabase project, then **Connect**.
 2. `cp .env.example .env`; put the **Transaction pooler** URL in `DATABASE_URL` and the **Session pooler** URL in `DIRECT_URL`.
-3. **Project Settings -> API Keys**: set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. **Project Settings -> API Keys**: set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the
+   server-only `SUPABASE_SECRET_KEY` (receipt uploads and signed URLs; never prefix it `NEXT_PUBLIC_`).
 4. **Authentication -> Sign In / Providers -> Email**: turn **Confirm email** off for the demo.
 5. `npm run db:migrate`, then `npm run dev` and sign up at `/login`.
 6. Optional demo data: copy your user id (**Authentication -> Users**) into `SEED_OWNER_ID`, then `npm run db:seed`
