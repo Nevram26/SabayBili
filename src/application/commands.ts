@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto"
 import { z } from "zod"
-import type { Batch } from "@/domain/order"
+import { dpDue, parsePeso } from "@/domain/money"
+import type { Batch, Order } from "@/domain/order"
 import type { PasabuyRepository } from "./ports"
 
 const pct = (fallback: number) => z.coerce.number("Enter a whole number.").int("Enter a whole number.").min(0).max(100, "Must be 0 to 100.").default(fallback)
@@ -17,4 +19,40 @@ export async function createBatch(repo: PasabuyRepository, ownerId: string, raw:
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const { feeMinPesos, ...rest } = parsed.data
   return { ok: true, batch: await repo.createBatch({ ...rest, ownerId, feeMinCentavos: feeMinPesos * 100 }) }
+}
+
+// FormData sends "" for blank fields: treat them as absent.
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? undefined : v), schema.optional())
+
+const pesos = z.string("Enter an amount.").transform((s, ctx) => {
+  try {
+    return parsePeso(s)
+  } catch (e) {
+    ctx.addIssue({ code: "custom", message: (e as Error).message })
+    return z.NEVER
+  }
+})
+
+export const addOrderInput = z
+  .object({
+    item: z.string("Enter the item.").trim().min(1, "Enter the item.").max(120, "Item is too long (120 max)."),
+    link: optional(z.string().trim().max(2000, "Link is too long.").refine((u) => /^https?:\/\//i.test(u) && URL.canParse(u), "Link must start with http:// or https://")),
+    estimate: pesos.refine((c) => c > 0, "Estimate must be more than zero.").refine((c) => c <= 1_000_000_000, "Estimate can be at most ₱10,000,000."),
+    buyerId: optional(z.string().min(1)),
+    buyerName: optional(z.string().trim().min(1, "Enter the buyer's name.").max(80, "Buyer name is too long (80 max).")),
+    buyerContact: optional(z.string().trim().max(120, "Contact is too long (120 max).")),
+  })
+  .refine((v) => (v.buyerId === undefined) !== (v.buyerName === undefined), { message: "Pick an existing buyer or enter a new one.", path: ["buyerId"] })
+
+/** ownerId comes from the verified session; status and DP are computed here, never read from `raw`. */
+export async function addOrder(repo: PasabuyRepository, ownerId: string, batchId: string, raw: unknown): Promise<{ ok: true; order: Order } | { ok: false; error: string }> {
+  const parsed = addOrderInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const batch = await repo.getBatch(batchId)
+  if (!batch || batch.ownerId !== ownerId) return { ok: false, error: "Batch not found" }
+  const { item, link, estimate, buyerId, buyerName, buyerContact } = parsed.data
+  if (buyerId !== undefined && (await repo.getBuyer(buyerId))?.batchId !== batchId) return { ok: false, error: "Buyer not found" }
+  const buyer = buyerId !== undefined ? { id: buyerId } : { name: buyerName!, contact: buyerContact ?? null, viewToken: randomBytes(32).toString("base64url") }
+  const order = await repo.createOrder({ batchId, item, link: link ?? null, estimateCentavos: estimate, dpDueCentavos: dpDue(estimate, batch.dpPercent), buyer })
+  return { ok: true, order }
 }
