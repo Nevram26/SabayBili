@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  requested
+  dp_paid
+  bought
+  priced
+  sold_out
+  paid
+  refunded
+  handed_over
+}
+
+enum PaymentKind {
+  dp
+  balance
+  refund
+}
+
+enum RateSource {
+  google
+  card
+}
+
+model Batch {
+  id             String   @id @default(cuid())
+  ownerId        String
+  name           String
+  dpPercent      Int      @default(25)
+  feePercent     Int      @default(10)
+  feeMinCentavos Int      @default(15000)
+  createdAt      DateTime @default(now())
+  buyers         Buyer[]
+  orders         Order[]
+
+  @@index([ownerId])
+}
+
+model Buyer {
+  id        String  @id @default(cuid())
+  batchId   String
+  batch     Batch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  name      String
+  contact   String?
+  viewToken String  @unique
+  orders    Order[]
+
+  @@index([batchId])
+}
+
+model Order {
+  id               String       @id @default(cuid())
+  batchId          String
+  batch            Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  buyerId          String
+  buyer            Buyer        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  item             String
+  link             String?
+  estimateCentavos Int
+  dpDueCentavos    Int
+  status           OrderStatus  @default(requested)
+  yenAmount        Int?
+  receiptAt        DateTime?
+  receiptPath      String?
+  rateMicros       Int?
+  rateSource       RateSource?
+  finalCentavos    Int?
+  feeCentavos      Int?
+  createdAt        DateTime     @default(now())
+  payments         Payment[]
+  events           OrderEvent[]
+
+  @@index([batchId])
+  @@index([buyerId])
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  orderId        String
+  order          Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind           PaymentKind
+  amountCentavos Int
+  note           String?
+  createdAt      DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId])
+}
