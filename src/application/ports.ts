@@ -19,5 +19,7 @@ export interface PasabuyRepository {
   saveTransition(input: {
     orderId: string; from: OrderStatus; to: OrderStatus; note: string | null
     payment?: { kind: PaymentKind; amountCentavos: number; note: string | null }
+    /** Order fields this transition locks, written in the same guarded update. */
+    fields?: Partial<Pick<Order, "yenAmount" | "receiptAt" | "receiptPath" | "rateMicros" | "rateSource" | "finalCentavos" | "feeCentavos">>
   }): Promise<void>
 }

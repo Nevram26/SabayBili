@@ -34,11 +34,12 @@ export const demoRepository: PasabuyRepository = {
     demoOrders.push(order)
     return resolve(order)
   },
-  saveTransition: ({ orderId, from, to, note, payment }) => {
+  saveTransition: ({ orderId, from, to, note, payment, fields }) => {
     const order = demoOrders.find((o) => o.id === orderId)
     if (!order || order.status !== from) return Promise.reject(new Error("Order changed, refresh and try again"))
     const createdAt = new Date()
     order.status = to
+    Object.assign(order, fields)
     if (payment) order.payments.push({ ...payment, id: crypto.randomUUID(), orderId, createdAt })
     order.events.push({ id: crypto.randomUUID(), orderId, fromStatus: from, toStatus: to, note, createdAt })
     return resolve(undefined)
