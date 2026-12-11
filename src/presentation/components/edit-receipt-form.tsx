@@ -3,6 +3,7 @@
 import { useActionState } from "react"
 import type { RateSource } from "@/domain/order"
 import type { CreateBatchAction as EditReceiptAction } from "./create-batch-button"
+import { FormAlert, useFieldCheck } from "./form-feedback"
 
 const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime"
 const label = "font-mono text-[10px] uppercase tracking-[0.16em] text-white/75"
@@ -14,9 +15,10 @@ const rateText = (micros: number) => `${Math.floor(micros / 1e6)}.${String(micro
 /** `rate` is set only when the order is priced; the server recomputes price and fee from it. */
 export function EditReceiptForm({ action, yen, receiptAt, rate }: { action: EditReceiptAction; yen: number; receiptAt: Date | null; rate: { micros: number; source: RateSource } | null }) {
   const [state, formAction, pending] = useActionState(action, undefined)
+  const [fieldError, checkRef] = useFieldCheck()
   return <details className="rounded-2xl border border-white/15 p-3">
     <summary className="cursor-pointer text-sm font-bold text-white">Edit receipt or rate</summary>
-    <form action={formAction} className="mt-3 flex flex-col gap-2">
+    <form ref={checkRef} action={formAction} className="mt-3 flex flex-col gap-2">
       <label className={label} htmlFor="edit-yen">Receipt total</label>
       <div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/60">¥</span><input id="edit-yen" name="yen" required inputMode="numeric" defaultValue={yen} className={`${input} pl-7`} /></div>
       <label className={label} htmlFor="edit-at">Receipt time (Japan)</label>
@@ -31,7 +33,7 @@ export function EditReceiptForm({ action, yen, receiptAt, rate }: { action: Edit
           <label className="flex items-center gap-2"><input type="radio" name="source" value="card" defaultChecked={rate.source === "card"} />Card charge rate</label>
         </fieldset>
       </>}
-      {state?.error && <p role="alert" className="text-sm font-semibold text-red-300">{state.error}</p>}
+      <FormAlert message={fieldError ?? state?.error} inverse />
       <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Saving…" : "Save changes"}</button>
     </form>
   </details>

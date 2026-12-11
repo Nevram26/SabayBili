@@ -6,6 +6,7 @@ import { dpDue, parsePeso } from "@/domain/money"
 import { formatPeso } from "../format"
 import type { CreateBatchAction as AddOrderAction } from "./create-batch-button"
 import { Modal, ModalHeader } from "./modal"
+import { FormAlert, useFieldCheck } from "./form-feedback"
 
 const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
 const NEW = "__new__"
@@ -25,10 +26,11 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
   const [buyer, setBuyer] = useState(buyers[0]?.id ?? NEW)
   const [estimate, setEstimate] = useState("")
   const [state, formAction, pending] = useActionState(action, undefined)
+  const [fieldError, checkRef] = useFieldCheck()
   const hint = dpHint(estimate, dpPercent)
   return <>
     <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Add order</button>
-    {open && <Modal labelledBy="new-order-title" onClose={() => setOpen(false)}><form action={formAction} className="p-6">
+    {open && <Modal labelledBy="new-order-title" onClose={() => setOpen(false)}><form ref={checkRef} action={formAction} className="p-6">
       <ModalHeader id="new-order-title" eyebrow="New order" title="Add an order" onClose={() => setOpen(false)} />
       <label className="mt-6 block text-sm font-semibold" htmlFor="order-buyer">Buyer</label>
       <select id="order-buyer" value={buyer} onChange={(e) => setBuyer(e.target.value)} className={input}>{buyers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value={NEW}>New buyer…</option></select>
@@ -42,7 +44,7 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
       <label className="mt-4 block text-sm font-semibold" htmlFor="order-estimate">Estimate</label>
       <div className="relative"><span className="absolute left-3 top-5 text-sm text-muted-foreground">₱</span><input id="order-estimate" name="estimate" required inputMode="decimal" placeholder="8,000" value={estimate} onChange={(e) => setEstimate(e.target.value)} className={`${input} pl-8`} /></div>
       {hint && <p className="mt-2 font-mono text-xs text-muted-foreground">{hint}</p>}
-      {state?.error && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{state.error}</p>}
+      <FormAlert message={fieldError ?? state?.error} className="mt-4" />
       <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Saving…" : "Save order"}</button>
     </form></Modal>}
   </>

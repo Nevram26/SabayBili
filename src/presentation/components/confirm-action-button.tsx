@@ -5,6 +5,7 @@ import { PackageCheck, TriangleAlert } from "lucide-react"
 import type { CreateBatchAction as Action } from "./create-batch-button"
 import { Modal } from "./modal"
 import { SectionLabel } from "./ui"
+import { FormAlert } from "./form-feedback"
 
 /**
  * For actions that can't be undone (sold out, hand over): the button opens an in-app dialog that says
@@ -28,7 +29,7 @@ export function ConfirmActionButton({ action, label, title, confirmLabel, danger
           <div className="mt-2 text-sm leading-relaxed text-muted-foreground">{children}</div>
         </div>
       </div>
-      {state?.error && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{state.error}</p>}
+      <FormAlert message={state?.error} className="mt-4" />
       <div className="mt-6 flex gap-3">
         <button type="button" data-autofocus onClick={() => setOpen(false)} className="h-11 flex-1 rounded-full border border-border text-sm font-bold hover:bg-muted">Cancel</button>
         <button disabled={pending} className={`h-11 flex-1 rounded-full text-sm font-bold text-white disabled:opacity-60 ${danger ? "bg-destructive" : "bg-charcoal"}`}>{pending ? "Saving…" : confirmLabel}</button>

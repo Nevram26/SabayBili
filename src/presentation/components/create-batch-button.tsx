@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react"
 import { Plus } from "lucide-react"
 import { Modal, ModalHeader } from "./modal"
+import { FormAlert, useFieldCheck } from "./form-feedback"
 
 export type CreateBatchAction = (prev: { error?: string } | undefined, formData: FormData) => Promise<{ error?: string }>
 
@@ -11,9 +12,10 @@ const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 tex
 export function CreateBatchButton({ action }: { action: CreateBatchAction }) {
   const [open, setOpen] = useState(false)
   const [state, formAction, pending] = useActionState(action, undefined)
+  const [fieldError, checkRef] = useFieldCheck()
   return <>
     <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Create batch</button>
-    {open && <Modal labelledBy="new-batch-title" onClose={() => setOpen(false)}><form action={formAction} className="p-6">
+    {open && <Modal labelledBy="new-batch-title" onClose={() => setOpen(false)}><form ref={checkRef} action={formAction} className="p-6">
       <ModalHeader id="new-batch-title" eyebrow="New trip" title="Start a batch" onClose={() => setOpen(false)} />
       <label className="mt-6 block text-sm font-semibold" htmlFor="batch-name">Batch name</label>
       <input id="batch-name" name="name" required maxLength={80} data-autofocus placeholder="e.g. Tokyo, Dec" className={input} />
@@ -23,7 +25,7 @@ export function CreateBatchButton({ action }: { action: CreateBatchAction }) {
       </div>
       <label className="mt-4 block text-sm font-semibold" htmlFor="fee-min">Minimum fee per item</label>
       <div className="relative"><span className="absolute left-3 top-5 text-sm text-muted-foreground">₱</span><input id="fee-min" name="feeMinPesos" defaultValue="150" type="number" min={0} max={100000} step={1} required className={`${input} pl-8`} /></div>
-      {state?.error && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{state.error}</p>}
+      <FormAlert message={fieldError ?? state?.error} className="mt-4" />
       <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Saving…" : "Save batch"}</button>
     </form></Modal>}
   </>
