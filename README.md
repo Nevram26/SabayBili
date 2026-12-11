@@ -3,8 +3,8 @@
 A shared money record between a pasabuy organizer and her buyers: the down payment, a price locked to the
 Japan receipt, and a balance both sides can see.
 
-> Status: sign-in, batches, orders, DP payments, receipt photos (private bucket, signed URLs) and the price lock
-> work end to end. Settlement, refunds and handover are next.
+> Status: sign-in, batches, orders, DP, receipt photos (private bucket, signed URLs), price lock, settlement,
+> refunds, sold out and handover work end to end. Every write is guarded by an order version (no double payments).
 
 ## Run it
 
