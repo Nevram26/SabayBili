@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
-import { dpDue, parsePeso } from "@/domain/money"
+import { dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
 import type { Batch, Order } from "@/domain/order"
 import { transition } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
@@ -122,6 +122,39 @@ export async function markBought(repo: PasabuyRepository, storage: ReceiptStorag
   // ponytail: a failed DB write after a successful upload leaves an orphan object; add a cleanup job if it ever matters.
   try {
     await repo.saveTransition({ orderId, from: order.status, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : "Bought in Japan", fields: { yenAmount, receiptAt, receiptPath: path } })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." }
+  }
+  return { ok: true }
+}
+
+export const setRateInput = z.object({
+  rate: z.string("Enter the exchange rate.").transform((s, ctx) => {
+    try {
+      return parseRate(s)
+    } catch (e) {
+      ctx.addIssue({ code: "custom", message: (e as Error).message })
+      return z.NEVER
+    }
+  }),
+  source: z.enum(["google", "card"], "Pick where the rate came from."),
+})
+
+/** Price and fee are computed here from the stored yen; nothing money-like is read from `raw` except the rate. */
+export async function setRate(repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = setRateInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (order.yenAmount == null) return { ok: false, error: "Mark the order bought before setting the rate" }
+  const { rate: rateMicros, source } = parsed.data
+  const final = finalCentavos(order.yenAmount, rateMicros)
+  const fee = pasabuyFee(final, batch.feePercent, batch.feeMinCentavos)
+  const result = transition(order, { type: "set_rate", finalCentavos: final, feeCentavos: fee })
+  if (!result.ok) return result
+  try {
+    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: `Rate set (${source === "google" ? "Google" : "card"}) · price locked`, fields: { rateMicros, rateSource: source, finalCentavos: final, feeCentavos: fee } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }

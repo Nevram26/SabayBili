@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
+import { balance } from "../domain/money"
 import { demoReceiptStorage } from "../infrastructure/demo/demo-receipt-storage"
-import { addOrder, createBatch, markBought, recordDp } from "./commands"
+import { addOrder, createBatch, markBought, recordDp, setRate } from "./commands"
 import { getBatchView, getOverview } from "./queries"
 
 describe("createBatch", () => {
@@ -175,5 +176,59 @@ describe("markBought", () => {
     const down = { ...demoReceiptStorage(), upload: () => Promise.reject(new Error("down")) }
     expect((await bought(id, {}, "A", down)).r).toEqual({ ok: false, error: "Couldn't upload the receipt. Try again." })
     expect((await repo.getOrder(id))!.status).toBe("dp_paid")
+  })
+})
+
+describe("setRate", () => {
+  const now = new Date("2026-12-19T00:00:00Z")
+  const setup = async (estimate: string, yen: string, dp?: string) => {
+    const b = await createBatch(repo, "A", { name: "Trip" })
+    if (!b.ok) throw new Error(b.error)
+    const o = await addOrder(repo, "A", b.batch.id, { item: "x", estimate, buyerName: "Z" })
+    if (!o.ok) throw new Error(o.error)
+    if (dp) await recordDp(repo, "A", o.order.id, { amount: dp })
+    const storage = demoReceiptStorage()
+    const r = await markBought(repo, storage, "A", o.order.id, { yen, receiptAt: "2026-12-18T14:32", receipt: new File(["x"], "r.jpg", { type: "image/jpeg" }) }, now)
+    if (!r.ok) throw new Error(r.error)
+    return { id: o.order.id, storage }
+  }
+
+  it("Onitsuka: 19,800 yen at 0.3850 locks 7,623 + 762.30 fee, 6,385.30 due", async () => {
+    const { id, storage } = await setup("8,000", "19,800", "2000")
+    expect(await setRate(repo, "A", id, { rate: "0.3850", source: "google" })).toEqual({ ok: true })
+    const order = (await repo.getOrder(id))!
+    expect(order).toMatchObject({ status: "priced", rateMicros: 385000, rateSource: "google", finalCentavos: 762300, feeCentavos: 76230 })
+    expect(balance(order)).toBe(638530)
+    expect(storage.files.has(order.receiptPath!)).toBe(true)
+    expect(order.events.at(-1)?.note).toBe("Rate set (Google) · price locked")
+  })
+
+  it("body wash with no DP: fee falls back to the minimum", async () => {
+    const { id } = await setup("1,000", "2,480")
+    expect(await setRate(repo, "A", id, { rate: "0.385", source: "card" })).toEqual({ ok: true })
+    const order = (await repo.getOrder(id))!
+    expect(order).toMatchObject({ status: "priced", finalCentavos: 95480, feeCentavos: 15000 })
+    expect(order.events.at(-1)?.note).toBe("Rate set (card) · price locked")
+  })
+
+  it("goes straight to paid when the DP already covers the total", async () => {
+    const { id } = await setup("8,000", "1,000", "2000")
+    expect(await setRate(repo, "A", id, { rate: "0.385", source: "google" })).toEqual({ ok: true })
+    expect((await repo.getOrder(id))!.status).toBe("paid")
+  })
+
+  it("refuses before bought, bad rates, a non-owner and a second set", async () => {
+    const b = await createBatch(repo, "A", { name: "Trip" })
+    if (!b.ok) throw new Error(b.error)
+    const o = await addOrder(repo, "A", b.batch.id, { item: "x", estimate: "100", buyerName: "Z" })
+    if (!o.ok) throw new Error(o.error)
+    expect((await setRate(repo, "A", o.order.id, { rate: "0.385", source: "google" })).ok).toBe(false)
+    const { id } = await setup("8,000", "19,800", "2000")
+    for (const rate of ["0", "abc", "0.1234567", ""]) expect((await setRate(repo, "A", id, { rate, source: "google" })).ok).toBe(false)
+    expect((await setRate(repo, "A", id, { rate: "0.385", source: "bank" })).ok).toBe(false)
+    expect((await setRate(repo, "B", id, { rate: "0.385", source: "google" })).ok).toBe(false)
+    expect((await repo.getOrder(id))!.status).toBe("bought")
+    expect((await setRate(repo, "A", id, { rate: "0.385", source: "google" })).ok).toBe(true)
+    expect((await setRate(repo, "A", id, { rate: "0.4", source: "google" })).ok).toBe(false)
   })
 })
