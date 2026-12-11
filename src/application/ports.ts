@@ -1,4 +1,4 @@
-import type { Batch, Buyer, Order } from "@/domain/order"
+import type { Batch, Buyer, Order, OrderStatus, PaymentKind } from "@/domain/order"
 
 export interface PasabuyRepository {
   listBatches(ownerId: string): Promise<Batch[]>
@@ -10,4 +10,14 @@ export interface PasabuyRepository {
   getBuyer(id: string): Promise<Buyer | null>
   getBuyerByToken(token: string): Promise<Buyer | null>
   listOrdersByBuyer(buyerId: string): Promise<Order[]>
+  /** Creates the buyer if new, the order (status requested) and its first event in one transaction. */
+  createOrder(input: {
+    batchId: string; item: string; link: string | null; estimateCentavos: number; dpDueCentavos: number
+    buyer: { id: string } | { name: string; contact: string | null; viewToken: string }
+  }): Promise<Order>
+  /** The single write path for status changes. Throws if the order is no longer in `from` (concurrent change). */
+  saveTransition(input: {
+    orderId: string; from: OrderStatus; to: OrderStatus; note: string | null
+    payment?: { kind: PaymentKind; amountCentavos: number; note: string | null }
+  }): Promise<void>
 }

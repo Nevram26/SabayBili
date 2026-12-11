@@ -1,4 +1,5 @@
 import type { PasabuyRepository } from "@/application/ports"
+import type { Order } from "@/domain/order"
 import { demoBatches, demoBuyers, demoOrders } from "./demo-data"
 
 const resolve = <T>(v: T) => Promise.resolve(v)
@@ -17,4 +18,29 @@ export const demoRepository: PasabuyRepository = {
   getBuyer: (id) => resolve(demoBuyers.find((b) => b.id === id) ?? null),
   getBuyerByToken: (token) => resolve(demoBuyers.find((b) => b.viewToken === token) ?? null),
   listOrdersByBuyer: (buyerId) => resolve(demoOrders.filter((o) => o.buyerId === buyerId)),
+  createOrder: ({ buyer, ...input }) => {
+    let buyerId: string
+    if ("id" in buyer) buyerId = buyer.id
+    else {
+      buyerId = crypto.randomUUID()
+      demoBuyers.push({ ...buyer, id: buyerId, batchId: input.batchId })
+    }
+    const id = crypto.randomUUID()
+    const now = new Date()
+    const order: Order = {
+      ...input, id, buyerId, status: "requested", yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null,
+      createdAt: now, payments: [], events: [{ id: crypto.randomUUID(), orderId: id, fromStatus: null, toStatus: "requested", note: "Order added", createdAt: now }],
+    }
+    demoOrders.push(order)
+    return resolve(order)
+  },
+  saveTransition: ({ orderId, from, to, note, payment }) => {
+    const order = demoOrders.find((o) => o.id === orderId)
+    if (!order || order.status !== from) return Promise.reject(new Error("Order changed, refresh and try again"))
+    const createdAt = new Date()
+    order.status = to
+    if (payment) order.payments.push({ ...payment, id: crypto.randomUUID(), orderId, createdAt })
+    order.events.push({ id: crypto.randomUUID(), orderId, fromStatus: from, toStatus: to, note, createdAt })
+    return resolve(undefined)
+  },
 }
