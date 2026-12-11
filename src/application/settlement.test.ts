@@ -3,7 +3,7 @@ import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
 import { demoReceiptStorage } from "../infrastructure/demo/demo-receipt-storage"
 import { balance, refundOwed } from "../domain/money"
 import { allowedActions } from "../domain/transition"
-import { addOrder, createBatch, markBought, recordBalance, recordDp, recordRefund, setRate } from "./commands"
+import { addOrder, createBatch, handOver, markBought, markSoldOut, recordBalance, recordDp, recordRefund, setRate } from "./commands"
 
 const now = new Date("2026-12-19T00:00:00Z")
 
@@ -61,15 +61,10 @@ describe("recordBalance", () => {
 })
 
 describe("recordRefund", () => {
-  // markSoldOut arrives in the next commit; until then, write the transition directly.
-  const soldOut = async (id: string) => {
-    const o = await get(id)
-    await repo.saveTransition({ orderId: id, from: o.status, version: o.version, to: "sold_out", note: null })
-  }
 
   it("skincare: sold out with a ₱750 DP, refund it in full", async () => {
     const id = await setup({ estimate: "3,000", dp: "750" })
-    await soldOut(id)
+    expect(await markSoldOut(repo, "A", id)).toEqual({ ok: true })
     expect(await recordRefund(repo, "A", id, { amount: "750", note: "GCash" })).toEqual({ ok: true })
     const order = await get(id)
     expect(order.status).toBe("refunded")
@@ -80,7 +75,7 @@ describe("recordRefund", () => {
 
   it("a partial refund stays sold out; over-refunding is refused", async () => {
     const id = await setup({ estimate: "3,000", dp: "750" })
-    await soldOut(id)
+    expect(await markSoldOut(repo, "A", id)).toEqual({ ok: true })
     expect((await recordRefund(repo, "A", id, { amount: "750.01" })).ok).toBe(false)
     expect(await recordRefund(repo, "A", id, { amount: "300" })).toEqual({ ok: true })
     const order = await get(id)
@@ -106,5 +101,45 @@ describe("recordRefund", () => {
   it("refuses a refund when nothing is owed", async () => {
     const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800", rate: "0.3850" })
     expect((await recordRefund(repo, "A", id, { amount: "1" })).ok).toBe(false)
+  })
+})
+
+describe("markSoldOut and handOver", () => {
+  it("body wash: no DP, 2,480 yen on the card, pay 1,104.80, hand over", async () => {
+    const id = await setup({ estimate: "1,000", yen: "2,480", rate: "0.385", source: "card" })
+    expect(await get(id)).toMatchObject({ status: "priced", finalCentavos: 95480, feeCentavos: 15000 })
+    expect((await handOver(repo, "A", id)).ok).toBe(false) // balance still due
+    expect(await recordBalance(repo, "A", id, { amount: "1,104.80" })).toEqual({ ok: true })
+    expect(await handOver(repo, "A", id)).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.status).toBe("handed_over")
+    expect(order.events.at(-1)?.note).toBe("Handed over")
+    expect(allowedActions(order)).toEqual([])
+    expect((await handOver(repo, "A", id)).ok).toBe(false)
+  })
+
+  it("sold out is refused after bought, and by another owner", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800" })
+    expect((await markSoldOut(repo, "A", id)).ok).toBe(false)
+    const fresh = await setup({ estimate: "8,000", dp: "2000" })
+    expect((await markSoldOut(repo, "B", fresh)).ok).toBe(false)
+    expect((await get(fresh)).status).toBe("dp_paid")
+  })
+
+  it("sold out with a DP logs it and owes the refund", async () => {
+    const id = await setup({ estimate: "3,000", dp: "750" })
+    expect(await markSoldOut(repo, "A", id)).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.events.at(-1)?.note).toBe("Sold out in Japan")
+    expect(refundOwed(order)).toBe(75000)
+  })
+
+  it("sold out with nothing paid closes the order", async () => {
+    const id = await setup({ estimate: "3,000" })
+    expect(await markSoldOut(repo, "A", id)).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.events.at(-1)?.note).toBe("Sold out · nothing was paid, order closed")
+    expect(refundOwed(order)).toBe(0)
+    expect(allowedActions(order)).toEqual([])
   })
 })

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
 import type { Batch, Order } from "@/domain/order"
-import { transition } from "@/domain/transition"
+import { transition, type OrderAction } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
 import { checkReceiptFile, parseJapanTime, receiptPath, type ReceiptStorage } from "./receipts"
 
@@ -187,3 +187,23 @@ async function recordPayment(repo: PasabuyRepository, ownerId: string, orderId: 
 
 export const recordBalance = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "balance")
 export const recordRefund = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "refund")
+
+/** For actions that take no form input: sold out and hand over. */
+async function simpleAction(repo: PasabuyRepository, ownerId: string, orderId: string, action: OrderAction, note: (o: Order) => string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  const result = transition(order, action)
+  if (!result.ok) return result
+  try {
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: note(order) })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." }
+  }
+  return { ok: true }
+}
+
+export const markSoldOut = (repo: PasabuyRepository, ownerId: string, orderId: string) =>
+  simpleAction(repo, ownerId, orderId, { type: "mark_sold_out" }, (o) => (o.payments.length ? "Sold out in Japan" : "Sold out · nothing was paid, order closed"))
+
+export const handOver = (repo: PasabuyRepository, ownerId: string, orderId: string) => simpleAction(repo, ownerId, orderId, { type: "hand_over" }, () => "Handed over")
