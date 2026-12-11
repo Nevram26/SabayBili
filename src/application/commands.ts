@@ -160,3 +160,28 @@ export async function setRate(repo: PasabuyRepository, ownerId: string, orderId:
   }
   return { ok: true }
 }
+
+const PAYMENT = {
+  balance: { action: "record_balance", note: "Balance received", doneStatus: "paid", doneNote: "Balance received · fully paid" },
+} as const
+
+/** Shared by the payments recorded after DP; the amount is checked by transition() against the ledger. */
+async function recordPayment(repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown, kind: keyof typeof PAYMENT): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = recordDpInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const order = await repo.getOrder(orderId)
+  const batch = order && (await repo.getBatch(order.batchId))
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  const { amount, note } = parsed.data
+  const p = PAYMENT[kind]
+  const result = transition(order, { type: p.action, amountCentavos: amount })
+  if (!result.ok) return result
+  try {
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: result.status === p.doneStatus ? p.doneNote : p.note, payment: { kind, amountCentavos: amount, note: note ?? null } })
+  } catch {
+    return { ok: false, error: "This order just changed. Refresh and try again." }
+  }
+  return { ok: true }
+}
+
+export const recordBalance = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "balance")
