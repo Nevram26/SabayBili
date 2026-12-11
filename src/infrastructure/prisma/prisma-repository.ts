@@ -21,9 +21,9 @@ export const prismaRepository: PasabuyRepository = {
         include: withLedger,
       })
     }),
-  saveTransition: ({ orderId, from, to, note, payment, fields }) =>
+  saveTransition: ({ orderId, from, version, to, note, payment, fields }) =>
     db().$transaction(async (tx) => {
-      const { count } = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: to, ...fields } })
+      const { count } = await tx.order.updateMany({ where: { id: orderId, status: from, version }, data: { status: to, version: { increment: 1 }, ...fields } })
       if (count !== 1) throw new Error("Order changed, refresh and try again")
       if (payment) await tx.payment.create({ data: { ...payment, orderId } })
       await tx.orderEvent.create({ data: { orderId, fromStatus: from, toStatus: to, note } })

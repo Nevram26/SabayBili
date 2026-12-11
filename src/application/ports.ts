@@ -18,6 +18,8 @@ export interface PasabuyRepository {
   /** The single write path for status changes. Throws if the order is no longer in `from` (concurrent change). */
   saveTransition(input: {
     orderId: string; from: OrderStatus; to: OrderStatus; note: string | null
+    /** The version the caller loaded; the write fails if the order moved on, even to the same status. */
+    version: number
     payment?: { kind: PaymentKind; amountCentavos: number; note: string | null }
     /** Order fields this transition locks, written in the same guarded update. */
     fields?: Partial<Pick<Order, "yenAmount" | "receiptAt" | "receiptPath" | "rateMicros" | "rateSource" | "finalCentavos" | "feeCentavos">>

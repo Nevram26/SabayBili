@@ -75,7 +75,7 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
   const result = transition(order, { type: "record_dp", amountCentavos: amount })
   if (!result.ok) return result
   try {
-    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." } // stale write (e.g. double submit)
   }
@@ -121,7 +121,7 @@ export async function markBought(repo: PasabuyRepository, storage: ReceiptStorag
   }
   // ponytail: a failed DB write after a successful upload leaves an orphan object; add a cleanup job if it ever matters.
   try {
-    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : "Bought in Japan", fields: { yenAmount, receiptAt, receiptPath: path } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : "Bought in Japan", fields: { yenAmount, receiptAt, receiptPath: path } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }
@@ -154,7 +154,7 @@ export async function setRate(repo: PasabuyRepository, ownerId: string, orderId:
   const result = transition(order, { type: "set_rate", finalCentavos: final, feeCentavos: fee })
   if (!result.ok) return result
   try {
-    await repo.saveTransition({ orderId, from: order.status, to: result.status, note: `Rate set (${source === "google" ? "Google" : "card"}) · price locked`, fields: { rateMicros, rateSource: source, finalCentavos: final, feeCentavos: fee } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: `Rate set (${source === "google" ? "Google" : "card"}) · price locked`, fields: { rateMicros, rateSource: source, finalCentavos: final, feeCentavos: fee } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }

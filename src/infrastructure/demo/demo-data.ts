@@ -20,7 +20,7 @@ export const demoBuyers: Buyer[] = [
 const pay = (orderId: string, n: number, kind: Payment["kind"], amountCentavos: number, note: string, at: string): Payment => ({ id: `${orderId}-pay-${n}`, orderId, kind, amountCentavos, note, createdAt: d(at) })
 const ev = (orderId: string, n: number, fromStatus: OrderStatus | null, toStatus: OrderStatus, at: string, note: string | null = null): OrderEvent => ({ id: `${orderId}-ev-${n}`, orderId, fromStatus, toStatus, note, createdAt: d(at) })
 
-const base = { link: null, yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null } as const
+const base = { version: 0, link: null, yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null } as const
 
 export const demoOrders: Order[] = [
   {

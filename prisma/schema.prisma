@@ -66,6 +66,7 @@ model Order {
   estimateCentavos Int
   dpDueCentavos    Int
   status           OrderStatus  @default(requested)
+  version          Int          @default(0)
   yenAmount        Int?
   receiptAt        DateTime?
   receiptPath      String?

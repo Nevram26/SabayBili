@@ -50,6 +50,7 @@ export type Order = {
   estimateCentavos: number
   dpDueCentavos: number
   status: OrderStatus
+  version: number // bumped by every saved transition; the write guard that stops a double submit
   yenAmount: number | null
   receiptAt: Date | null
   receiptPath: string | null

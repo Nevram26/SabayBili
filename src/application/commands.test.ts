@@ -108,8 +108,16 @@ describe("recordDp", () => {
   it("a stale write fails instead of double-recording", async () => {
     const id = await newOrder("A")
     await recordDp(repo, "A", id, { amount: "100" })
-    await expect(repo.saveTransition({ orderId: id, from: "requested", to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, note: null } })).rejects.toThrow()
+    await expect(repo.saveTransition({ orderId: id, from: "requested", version: 0, to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, note: null } })).rejects.toThrow()
     expect((await repo.getOrder(id))!.payments).toHaveLength(1)
+  })
+
+  it("a self-loop write with a stale version fails (double submit)", async () => {
+    const id = await newOrder("A")
+    const stale = (await repo.getOrder(id))!.version
+    const loop = { orderId: id, from: "requested" as const, to: "requested" as const, version: stale, note: null }
+    await repo.saveTransition(loop)
+    await expect(repo.saveTransition(loop)).rejects.toThrow()
   })
 
   it("recordDp reports a lost race instead of crashing", async () => {

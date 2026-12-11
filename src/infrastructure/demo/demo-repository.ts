@@ -28,17 +28,18 @@ export const demoRepository: PasabuyRepository = {
     const id = crypto.randomUUID()
     const now = new Date()
     const order: Order = {
-      ...input, id, buyerId, status: "requested", yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null,
+      ...input, id, buyerId, status: "requested", version: 0, yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null,
       createdAt: now, payments: [], events: [{ id: crypto.randomUUID(), orderId: id, fromStatus: null, toStatus: "requested", note: "Order added", createdAt: now }],
     }
     demoOrders.push(order)
     return resolve(order)
   },
-  saveTransition: ({ orderId, from, to, note, payment, fields }) => {
+  saveTransition: ({ orderId, from, version, to, note, payment, fields }) => {
     const order = demoOrders.find((o) => o.id === orderId)
-    if (!order || order.status !== from) return Promise.reject(new Error("Order changed, refresh and try again"))
+    if (!order || order.status !== from || order.version !== version) return Promise.reject(new Error("Order changed, refresh and try again"))
     const createdAt = new Date()
     order.status = to
+    order.version++
     Object.assign(order, fields)
     if (payment) order.payments.push({ ...payment, id: crypto.randomUUID(), orderId, createdAt })
     order.events.push({ id: crypto.randomUUID(), orderId, fromStatus: from, toStatus: to, note, createdAt })
