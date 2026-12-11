@@ -16,6 +16,9 @@ const _jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 })
 
+// Pages read the repository (DB) per request; never prerender them at build time.
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: "SabayBili — Money clear. Handover easy.",
   description: "Track pasabuy batches, buyer orders, Japan receipts, exchange rates, payments, and handovers in one place.",
