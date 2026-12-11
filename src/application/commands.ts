@@ -163,6 +163,7 @@ export async function setRate(repo: PasabuyRepository, ownerId: string, orderId:
 
 const PAYMENT = {
   balance: { action: "record_balance", note: "Balance received", doneStatus: "paid", doneNote: "Balance received · fully paid" },
+  refund: { action: "record_refund", note: "Refund sent", doneStatus: "refunded", doneNote: "Refund sent · fully refunded" },
 } as const
 
 /** Shared by the payments recorded after DP; the amount is checked by transition() against the ledger. */
@@ -185,3 +186,4 @@ async function recordPayment(repo: PasabuyRepository, ownerId: string, orderId: 
 }
 
 export const recordBalance = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "balance")
+export const recordRefund = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "refund")

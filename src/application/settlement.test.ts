@@ -3,7 +3,7 @@ import { demoRepository as repo } from "../infrastructure/demo/demo-repository"
 import { demoReceiptStorage } from "../infrastructure/demo/demo-receipt-storage"
 import { balance, refundOwed } from "../domain/money"
 import { allowedActions } from "../domain/transition"
-import { addOrder, createBatch, markBought, recordBalance, recordDp, setRate } from "./commands"
+import { addOrder, createBatch, markBought, recordBalance, recordDp, recordRefund, setRate } from "./commands"
 
 const now = new Date("2026-12-19T00:00:00Z")
 
@@ -57,5 +57,54 @@ describe("recordBalance", () => {
     for (const amount of ["0", "-5", "abc", "", "1.234"]) expect((await recordBalance(repo, "A", id, { amount })).ok).toBe(false)
     expect((await recordBalance(repo, "B", id, { amount: "100" })).ok).toBe(false)
     expect((await get(id)).payments).toHaveLength(1)
+  })
+})
+
+describe("recordRefund", () => {
+  // markSoldOut arrives in the next commit; until then, write the transition directly.
+  const soldOut = async (id: string) => {
+    const o = await get(id)
+    await repo.saveTransition({ orderId: id, from: o.status, version: o.version, to: "sold_out", note: null })
+  }
+
+  it("skincare: sold out with a ₱750 DP, refund it in full", async () => {
+    const id = await setup({ estimate: "3,000", dp: "750" })
+    await soldOut(id)
+    expect(await recordRefund(repo, "A", id, { amount: "750", note: "GCash" })).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.status).toBe("refunded")
+    expect(order.payments.at(-1)).toMatchObject({ kind: "refund", amountCentavos: 75000 })
+    expect(order.events.at(-1)?.note).toBe("Refund sent · fully refunded")
+    expect(allowedActions(order)).toEqual([])
+  })
+
+  it("a partial refund stays sold out; over-refunding is refused", async () => {
+    const id = await setup({ estimate: "3,000", dp: "750" })
+    await soldOut(id)
+    expect((await recordRefund(repo, "A", id, { amount: "750.01" })).ok).toBe(false)
+    expect(await recordRefund(repo, "A", id, { amount: "300" })).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.status).toBe("sold_out")
+    expect(refundOwed(order)).toBe(45000)
+    expect(order.events.at(-1)?.note).toBe("Refund sent")
+    expect((await recordRefund(repo, "A", id, { amount: "450.01" })).ok).toBe(false)
+    expect((await recordRefund(repo, "B", id, { amount: "450" })).ok).toBe(false)
+  })
+
+  it("a paid order whose DP exceeded the total: refund keeps it paid and hand over opens up", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "1,000", rate: "0.385" }) // total 385 + 150 fee = 535, DP 2000
+    const before = await get(id)
+    expect(before.status).toBe("paid")
+    expect(refundOwed(before)).toBe(146500)
+    expect(allowedActions(before)).toEqual(["record_refund", "hand_over"])
+    expect(await recordRefund(repo, "A", id, { amount: "1,465" })).toEqual({ ok: true })
+    const order = await get(id)
+    expect(order.status).toBe("paid")
+    expect(allowedActions(order)).toEqual(["hand_over"])
+  })
+
+  it("refuses a refund when nothing is owed", async () => {
+    const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800", rate: "0.3850" })
+    expect((await recordRefund(repo, "A", id, { amount: "1" })).ok).toBe(false)
   })
 })
