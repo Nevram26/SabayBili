@@ -20,7 +20,7 @@ export function OrderDetails({ view, account, actions, receiptUrl }: { account: 
   const can = (a: ActionType) => view.allowedActions.includes(a)
   const buyerPath = `/b/${buyer.viewToken}`
   return <Shell account={account} title="Order details" eyebrow={batch.name} batches={view.navBatches} activeBatchId={batch.id}>
-    <Link href={`/batches/${batch.id}`} className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Back to {batch.name}</Link>
+    <Link href={`/batches/${batch.id}`} className="mb-6 inline-flex items-center gap-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Back to {batch.name}</Link>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,.8fr)]">
       <div className="flex min-w-0 flex-col gap-5">
         <section className="rounded-[22px] border border-border bg-card p-5 md:p-7"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 wrap-anywhere"><SectionLabel>Item / {buyer.name}</SectionLabel><h2 className="mt-2 max-w-2xl text-2xl font-black leading-tight tracking-[-0.04em] md:text-3xl">{order.item}</h2></div><div className="flex flex-wrap items-center gap-2">{view.atRisk && <Status tone="alert">At risk · no DP</Status>}<OrderStatusBadge status={order.status} refundOwed={view.refundOwed} /></div></div>
