@@ -25,6 +25,11 @@ export function DetailRow({ label, value, strong }: { label: string; value: stri
   return <div className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-0"><span className="text-sm text-muted-foreground">{label}</span><span className={`text-right font-mono text-sm ${strong ? "font-bold text-foreground" : "text-foreground"}`}>{value}</span></div>
 }
 
+/** The SabayBili logo on its charcoal tile (the white half needs a dark ground on light headers). Decorative: the wordmark beside it names the app. */
+export function LogoMark({ className = "size-9" }: { className?: string }) {
+  return <img src="/brand/logo-mark.png" alt="" width={128} height={128} className={`shrink-0 rounded-[28%] ${className}`} />
+}
+
 export function Wordmark({ className = "" }: { className?: string }) {
   return <span className={`font-black tracking-[-0.06em] ${className}`}>sabaybili<span className="text-lime">.</span></span>
 }

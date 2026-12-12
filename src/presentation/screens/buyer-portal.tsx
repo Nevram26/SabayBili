@@ -1,11 +1,11 @@
-import { LockKeyhole, ShoppingBag } from "lucide-react"
+import { LockKeyhole } from "lucide-react"
 import type { BuyerView } from "@/application/queries"
 import { paidSoFar } from "@/domain/money"
 import { PAYMENT_LABEL, RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen } from "../format"
-import { DetailRow, OrderStatusBadge, SectionLabel, Wordmark } from "../components/ui"
+import { DetailRow, LogoMark, OrderStatusBadge, SectionLabel, Wordmark } from "../components/ui"
 
 function BuyerHeader() {
-  return <header className="flex h-[72px] items-center justify-between border-b border-border px-5 md:px-10"><span className="flex items-center gap-2 text-xl"><span className="grid size-8 place-items-center rounded-lg bg-lime text-charcoal"><ShoppingBag size={16} /></span><Wordmark /></span><span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"><LockKeyhole size={12} />Private buyer link</span></header>
+  return <header className="flex h-[72px] items-center justify-between border-b border-border px-5 md:px-10"><span className="flex items-center gap-2 text-xl"><LogoMark className="size-8" /><Wordmark /></span><span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"><LockKeyhole size={12} />Private buyer link</span></header>
 }
 
 export function BuyerLinkNotFound() {

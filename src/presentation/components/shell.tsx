@@ -1,9 +1,9 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ShoppingBag, WalletCards } from "lucide-react"
+import { WalletCards } from "lucide-react"
 import type { NavBatch } from "@/application/queries"
 import { MobileNav } from "./mobile-nav"
-import { Wordmark } from "./ui"
+import { LogoMark, Wordmark } from "./ui"
 
 export type Account = { email: string; signOut: () => Promise<void> }
 type Props = { account: Account; title: string; eyebrow: string; batches: NavBatch[]; activeBatchId?: string; overview?: boolean; children: ReactNode; action?: ReactNode }
@@ -15,7 +15,7 @@ export function Shell({ account, title, eyebrow, batches, activeBatchId, overvie
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-border bg-card lg:flex">
         <Link href="/batches" className="flex h-[76px] items-center gap-3 border-b border-border px-6">
-          <span className="grid size-9 place-items-center rounded-xl bg-lime text-charcoal"><ShoppingBag size={18} strokeWidth={2.6} /></span>
+          <LogoMark className="size-9" />
           <Wordmark className="text-xl" />
         </Link>
         <div className="px-4 pt-6">
