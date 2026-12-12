@@ -5,6 +5,9 @@ Japan receipt, and a balance both sides can see.
 
 > Status: sign-in, batches, orders, DP, receipt photos (private bucket, signed URLs), price lock, settlement,
 > refunds, sold out and handover work end to end. Every write is guarded by an order version (no double payments).
+>
+> Live: **https://sabaybili.vercel.app** (Vercel, auto-deploys from `main`). Receipt photos are capped at 4 MB to fit
+> Vercel's 4.5 MB request limit.
 
 ## Run it
 
