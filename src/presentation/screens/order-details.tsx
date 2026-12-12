@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowLeft, ArrowUpRight, Check, CircleHelp, ExternalLink, FileImage, LockKeyhole, WalletCards } from "lucide-react"
 import type { OrderView } from "@/application/queries"
 import type { ActionType } from "@/domain/transition"
-import { RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen, eventLabel } from "../format"
+import { PAYMENT_LABEL, RATE_SOURCE_LABEL, formatDateTime, formatPeso, formatRate, formatYen, eventLabel } from "../format"
 import type { CreateBatchAction } from "../components/create-batch-button"
 import { MarkBoughtForm } from "../components/mark-bought-form"
 import { SetRateForm } from "../components/set-rate-form"
@@ -12,8 +12,6 @@ import { ConfirmActionButton } from "../components/confirm-action-button"
 import { CopyButton } from "../components/copy-button"
 import { Shell, type Account } from "../components/shell"
 import { DetailRow, OrderStatusBadge, SectionLabel, Status } from "../components/ui"
-
-const PAYMENT_LABEL = { dp: "Down payment received", balance: "Balance payment", refund: "Refund sent" } as const
 
 export type OrderActions = Record<"recordDp" | "markBought" | "setRate" | "recordBalance" | "recordRefund" | "markSoldOut" | "handOver" | "editReceipt", CreateBatchAction>
 
