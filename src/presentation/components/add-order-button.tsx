@@ -45,7 +45,7 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
       <div className="relative"><span className="absolute left-3 top-5 text-sm text-muted-foreground">₱</span><input id="order-estimate" name="estimate" required inputMode="decimal" placeholder="8,000" value={estimate} onChange={(e) => setEstimate(e.target.value)} className={`${input} pl-8`} /></div>
       {hint && <p className="mt-2 font-mono text-xs text-muted-foreground">{hint}</p>}
       <FormAlert id={alertId} message={fieldError ?? state?.error} className="mt-4" />
-      <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Saving…" : "Save order"}</button>
+      <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white transition-colors enabled:hover:bg-charcoal/85 disabled:opacity-60">{pending ? "Saving…" : "Save order"}</button>
     </form></Modal>}
   </>
 }

@@ -33,7 +33,7 @@ export function EditReceiptForm({ action, yen, receiptAt, rate }: { action: Edit
         </fieldset>
       </>}
       <FormAlert id={alertId} message={fieldError ?? state?.error} inverse />
-      <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Saving…" : "Save changes"}</button>
+      <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal transition enabled:hover:brightness-110 disabled:opacity-60">{pending ? "Saving…" : "Save changes"}</button>
     </form>
   </details>
 }

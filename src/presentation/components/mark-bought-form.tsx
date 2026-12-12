@@ -21,6 +21,6 @@ export function MarkBoughtForm({ action, atRisk }: { action: MarkBoughtAction; a
     <label className={label} htmlFor="receipt-photo">Receipt photo</label>
     <input id="receipt-photo" name="receipt" type="file" required accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className={`${input} h-auto py-2 file:mr-3 file:rounded-full file:border-0 file:bg-lime file:px-3 file:py-1 file:text-xs file:font-bold file:text-charcoal`} />
     <FormAlert id={alertId} message={fieldError ?? state?.error} inverse />
-    <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Uploading…" : "Mark bought"}</button>
+    <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal transition enabled:hover:brightness-110 disabled:opacity-60">{pending ? "Uploading…" : "Mark bought"}</button>
   </form>
 }

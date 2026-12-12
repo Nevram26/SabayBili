@@ -32,7 +32,7 @@ export function ConfirmActionButton({ action, label, title, confirmLabel, danger
       <FormAlert message={state?.error} className="mt-4" />
       <div className="mt-6 flex gap-3">
         <button type="button" data-autofocus onClick={() => setOpen(false)} className="h-11 flex-1 rounded-full border border-border text-sm font-bold hover:bg-muted">Cancel</button>
-        <button disabled={pending} className={`h-11 flex-1 rounded-full text-sm font-bold text-white disabled:opacity-60 ${danger ? "bg-destructive" : "bg-charcoal"}`}>{pending ? "Working…" : confirmLabel}</button>
+        <button disabled={pending} className={`h-11 flex-1 rounded-full text-sm font-bold text-white transition-opacity enabled:hover:opacity-85 disabled:opacity-60 ${danger ? "bg-destructive" : "bg-charcoal"}`}>{pending ? "Working…" : confirmLabel}</button>
       </div>
     </form></Modal>}
   </>

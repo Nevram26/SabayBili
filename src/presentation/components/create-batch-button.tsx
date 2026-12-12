@@ -26,7 +26,7 @@ export function CreateBatchButton({ action }: { action: CreateBatchAction }) {
       <label className="mt-4 block text-sm font-semibold" htmlFor="fee-min">Minimum fee per item</label>
       <div className="relative"><span className="absolute left-3 top-5 text-sm text-muted-foreground">₱</span><input id="fee-min" name="feeMinPesos" defaultValue="150" type="number" min={0} max={100000} step={1} required className={`${input} pl-8`} /></div>
       <FormAlert id={alertId} message={fieldError ?? state?.error} className="mt-4" />
-      <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Saving…" : "Save batch"}</button>
+      <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white transition-colors enabled:hover:bg-charcoal/85 disabled:opacity-60">{pending ? "Saving…" : "Save batch"}</button>
     </form></Modal>}
   </>
 }
