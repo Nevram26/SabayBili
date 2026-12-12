@@ -129,7 +129,7 @@ describe("recordDp", () => {
 
 describe("markBought", () => {
   const now = new Date("2026-12-19T00:00:00Z")
-  const jpg = () => new File(["x"], "r.jpg", { type: "image/jpeg" })
+  const jpg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "r.jpg", { type: "image/jpeg" })
   const setup = async (estimate: string, dp?: string) => {
     const b = await createBatch(repo, "A", { name: "Trip" })
     if (!b.ok) throw new Error(b.error)
@@ -196,7 +196,7 @@ describe("setRate", () => {
     if (!o.ok) throw new Error(o.error)
     if (dp) await recordDp(repo, "A", o.order.id, { amount: dp })
     const storage = demoReceiptStorage()
-    const r = await markBought(repo, storage, "A", o.order.id, { yen, receiptAt: "2026-12-18T14:32", receipt: new File(["x"], "r.jpg", { type: "image/jpeg" }) }, now)
+    const r = await markBought(repo, storage, "A", o.order.id, { yen, receiptAt: "2026-12-18T14:32", receipt: new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "r.jpg", { type: "image/jpeg" }) }, now)
     if (!r.ok) throw new Error(r.error)
     return { id: o.order.id, storage }
   }

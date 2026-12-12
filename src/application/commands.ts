@@ -97,15 +97,15 @@ export const markBoughtInput = z.object({
     if (!at) ctx.addIssue({ code: "custom", message: "Enter the receipt date and time" })
     return at ?? z.NEVER
   }),
-  receipt: z.instanceof(File, { error: "Choose a receipt photo" }).superRefine((f, ctx) => {
-    const error = checkReceiptFile(f)
+  receipt: z.instanceof(File, { error: "Choose a receipt photo" }).superRefine(async (f, ctx) => {
+    const error = await checkReceiptFile(f)
     if (error) ctx.addIssue({ code: "custom", message: error })
   }),
 })
 
 /** Status comes only from transition(), which runs before the upload so an illegal action never leaves an orphan file. */
 export async function markBought(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
-  const parsed = markBoughtInput.safeParse(raw)
+  const parsed = await markBoughtInput.safeParseAsync(raw)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
@@ -217,7 +217,7 @@ export const editReceiptInput = markBoughtInput.omit({ receipt: true }).extend({
 
 /** Corrects the receipt (and, once priced, the rate); price and fee are recomputed here. Like markBought, transition() runs before any upload. */
 export async function editReceipt(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
-  const parsed = editReceiptInput.safeParse(raw)
+  const parsed = await editReceiptInput.safeParseAsync(raw)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))

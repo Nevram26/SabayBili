@@ -12,11 +12,27 @@ export const RECEIPT_MAX_BYTES = 4 * 1024 * 1024
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" } as const
 export const RECEIPT_TYPES = Object.keys(EXT)
 
+const NOT_A_PHOTO = "That file isn't a photo. Upload a JPG, PNG, WEBP or HEIC."
+const HEIC_BRANDS = ["heic", "heix", "hevc", "heif", "mif1", "msf1"]
+
+/** The file's first bytes must look like a JPEG, PNG, WebP or HEIC/HEIF image; the browser-sent type is not trusted. */
+async function looksLikeImage(file: File): Promise<boolean> {
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const text = (from: number, to: number) => String.fromCharCode(...b.slice(from, to))
+  return (
+    (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) ||
+    (b[0] === 0x89 && text(1, 4) === "PNG") ||
+    (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") ||
+    (text(4, 8) === "ftyp" && HEIC_BRANDS.includes(text(8, 12)))
+  )
+}
+
 /** Server-side check of an uploaded file; returns an error message or null. */
-export function checkReceiptFile(file: File | null): string | null {
+export async function checkReceiptFile(file: File | null): Promise<string | null> {
   if (!file || file.size === 0) return "Choose a receipt photo"
   if (file.size > RECEIPT_MAX_BYTES) return "Receipt photo must be 4 MB or smaller"
-  if (!RECEIPT_TYPES.includes(file.type)) return "Receipt must be a JPEG, PNG, WebP or HEIC photo"
+  if (!RECEIPT_TYPES.includes(file.type)) return NOT_A_PHOTO
+  if (!(await looksLikeImage(file))) return NOT_A_PHOTO
   return null
 }
 

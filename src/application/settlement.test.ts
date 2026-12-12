@@ -16,7 +16,7 @@ async function setup(o: { estimate: string; dp?: string; yen?: string; rate?: st
   const id = added.order.id
   const steps = [
     o.dp && (() => recordDp(repo, owner, id, { amount: o.dp })),
-    o.yen && (() => markBought(repo, demoReceiptStorage(), owner, id, { yen: o.yen, receiptAt: "2026-12-18T14:32", receipt: new File(["x"], "r.jpg", { type: "image/jpeg" }) }, now)),
+    o.yen && (() => markBought(repo, demoReceiptStorage(), owner, id, { yen: o.yen, receiptAt: "2026-12-18T14:32", receipt: new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "r.jpg", { type: "image/jpeg" }) }, now)),
     o.rate && (() => setRate(repo, owner, id, { rate: o.rate, source: o.source ?? "google" })),
   ]
   for (const step of steps) if (step) { const r = await step(); if (!r.ok) throw new Error(r.error) }
@@ -145,7 +145,7 @@ describe("markSoldOut and handOver", () => {
 })
 
 describe("editReceipt", () => {
-  const jpg = () => new File(["y"], "new.jpg", { type: "image/jpeg" })
+  const jpg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "new.jpg", { type: "image/jpeg" })
   const form = (over: Record<string, unknown> = {}) => ({ yen: "19,800", receiptAt: "2026-12-18T14:32", receipt: new File([], ""), ...over })
   const edit = (id: string, over: Record<string, unknown> = {}, storage = demoReceiptStorage()) => editReceipt(repo, storage, "A", id, form(over), now).then((r) => ({ r, storage }))
 
