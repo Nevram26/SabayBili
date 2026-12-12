@@ -6,7 +6,7 @@ const o = (x: Partial<Ledger>): Ledger => ({ status: "requested", estimateCentav
 const dp = (n: number) => ({ kind: "dp" as const, amountCentavos: n })
 const now = new Date("2026-01-10")
 const bought = (over: Partial<Extract<OrderAction, { type: "mark_bought" }>> = {}): OrderAction => ({
-  type: "mark_bought", yenAmount: 1000, receiptAt: new Date("2026-01-09"), receiptPath: "r.jpg", now, ...over,
+  type: "mark_bought", receiptAmount: 1000, receiptAt: new Date("2026-01-09"), receiptPath: "r.jpg", now, ...over,
 })
 const status = (r: ReturnType<typeof transition>) => (r.ok ? r.status : r.error)
 
@@ -22,7 +22,7 @@ describe("transition", () => {
     expect(transition(o({ status: "bought" }), bought()).ok).toBe(false)
     expect(transition(o({}), bought({ receiptAt: new Date("2026-02-01") })).ok).toBe(false)
     expect(transition(o({}), bought({ receiptPath: "" })).ok).toBe(false)
-    expect(transition(o({}), bought({ yenAmount: 0 })).ok).toBe(false)
+    expect(transition(o({}), bought({ receiptAmount: 0 })).ok).toBe(false)
   })
   it("set_rate refuses a price past the cap", () => {
     expect(transition(o({ status: "bought" }), { type: "set_rate", finalCentavos: 1_000_000_000, feeCentavos: 1 }).ok).toBe(false)
@@ -47,13 +47,13 @@ describe("transition", () => {
     expect(status(transition(priced, { type: "record_balance", amountCentavos: 40000 }))).toBe("paid")
   })
   it("edit_receipt: bought stays bought, priced reprices, locked after a balance payment", () => {
-    const edit = (over: Partial<Extract<OrderAction, { type: "edit_receipt" }>> = {}): OrderAction => ({ type: "edit_receipt", yenAmount: 1000, receiptAt: new Date("2026-01-09"), now, finalCentavos: 50000, feeCentavos: 15000, ...over })
+    const edit = (over: Partial<Extract<OrderAction, { type: "edit_receipt" }>> = {}): OrderAction => ({ type: "edit_receipt", receiptAmount: 1000, receiptAt: new Date("2026-01-09"), now, finalCentavos: 50000, feeCentavos: 15000, ...over })
     expect(status(transition(o({ status: "bought" }), edit({ finalCentavos: null, feeCentavos: null })))).toBe("bought")
     const priced = o({ status: "priced", finalCentavos: 1, feeCentavos: 1, payments: [dp(20000)] })
     expect(status(transition(priced, edit()))).toBe("priced")
     expect(status(transition(priced, edit({ finalCentavos: 5000, feeCentavos: 1000 })))).toBe("paid")
     expect(transition(priced, edit({ finalCentavos: null, feeCentavos: null })).ok).toBe(false)
-    expect(transition(priced, edit({ yenAmount: 0 })).ok).toBe(false)
+    expect(transition(priced, edit({ receiptAmount: 0 })).ok).toBe(false)
     expect(transition(priced, edit({ receiptAt: new Date("2026-02-01") })).ok).toBe(false)
     expect(transition({ ...priced, payments: [{ kind: "balance", amountCentavos: 1 }] }, edit()).ok).toBe(false)
   })

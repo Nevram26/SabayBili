@@ -28,7 +28,7 @@ export const demoRepository: PasabuyRepository = {
     const id = crypto.randomUUID()
     const now = new Date()
     const order: Order = {
-      ...input, id, buyerId, status: "requested", version: 0, yenAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null,
+      ...input, id, buyerId, status: "requested", version: 0, receiptAmount: null, receiptAt: null, receiptPath: null, rateMicros: null, rateSource: null, finalCentavos: null, feeCentavos: null,
       createdAt: now, payments: [], events: [{ id: crypto.randomUUID(), orderId: id, fromStatus: null, toStatus: "requested", note: "Order added", createdAt: now }],
     }
     demoOrders.push(order)

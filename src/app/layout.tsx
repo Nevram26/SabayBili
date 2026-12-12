@@ -21,8 +21,8 @@ export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "SabayBili — Sabay sa bili. Klaro sa bayaran.",
-  description: "Track down payments, Japan receipts, rates and balances for every pasabuy order, and share a private link so buyers see what they owe.",
-  keywords: ["pasabuy", "order tracker", "buyer payments", "Japan shopping"],
+  description: "Track down payments, overseas receipts, rates and balances for every pasabuy order, and share a private link so buyers see what they owe.",
+  keywords: ["pasabuy", "order tracker", "buyer payments", "overseas shopping"],
 }
 
 export const viewport: Viewport = {

@@ -3,11 +3,11 @@ import { MAX_CENTAVOS, balance, refundOwed } from "./money"
 
 export type OrderAction =
   | { type: "record_dp"; amountCentavos: number }
-  | { type: "mark_bought"; yenAmount: number; receiptAt: Date; receiptPath: string; now: Date }
+  | { type: "mark_bought"; receiptAmount: number; receiptAt: Date; receiptPath: string; now: Date }
   | { type: "set_rate"; finalCentavos: number; feeCentavos: number }
   | { type: "mark_sold_out" }
   | { type: "record_balance"; amountCentavos: number }
-  | { type: "edit_receipt"; yenAmount: number; receiptAt: Date; now: Date; finalCentavos: number | null; feeCentavos: number | null }
+  | { type: "edit_receipt"; receiptAmount: number; receiptAt: Date; now: Date; finalCentavos: number | null; feeCentavos: number | null }
   | { type: "record_refund"; amountCentavos: number }
   | { type: "hand_over" }
 export type ActionType = OrderAction["type"]
@@ -34,7 +34,7 @@ function repriced(order: Ledger, finalCentavos: number | null, feeCentavos: numb
   if (finalCentavos === null || feeCentavos === null || !positiveInt(finalCentavos) || !Number.isInteger(feeCentavos) || feeCentavos < 0) {
     return fail("Final price must be positive and fee must be zero or more.")
   }
-  if (finalCentavos + feeCentavos > MAX_CENTAVOS) return fail("That price is too large. Check the yen amount and rate.")
+  if (finalCentavos + feeCentavos > MAX_CENTAVOS) return fail("That price is too large. Check the receipt amount and rate.")
   const due = balance({ ...order, finalCentavos, feeCentavos })
   return ok(due !== null && due <= 0 ? "paid" : "priced")
 }
@@ -47,7 +47,7 @@ export function transition(order: Ledger, action: OrderAction): TransitionResult
     case "record_dp":
       return positiveInt(action.amountCentavos) ? ok("dp_paid") : fail("Amount must be a positive whole number of centavos.")
     case "mark_bought":
-      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number.")
+      if (!positiveInt(action.receiptAmount)) return fail("Receipt amount must be a positive whole number.")
       if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future.")
       if (!action.receiptPath.trim()) return fail("A receipt is required.")
       return ok("bought")
@@ -63,7 +63,7 @@ export function transition(order: Ledger, action: OrderAction): TransitionResult
     }
     case "edit_receipt":
       if (hasBalancePayment(order)) return fail("Receipt is locked once a balance payment is recorded.")
-      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number.")
+      if (!positiveInt(action.receiptAmount)) return fail("Receipt amount must be a positive whole number.")
       if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future.")
       return order.status === "bought" ? ok("bought") : repriced(order, action.finalCentavos, action.feeCentavos)
     case "record_refund": {

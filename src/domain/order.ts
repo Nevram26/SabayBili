@@ -12,6 +12,7 @@ export type Batch = {
   dpPercent: number
   feePercent: number
   feeMinCentavos: number
+  destination: string // a DestinationCode; kept a string so an old row never fails to load
   createdAt: Date
 }
 
@@ -60,7 +61,7 @@ export type Order = {
   dpDueCentavos: number
   status: OrderStatus
   version: number // bumped by every saved transition; the write guard that stops a double submit
-  yenAmount: number | null
+  receiptAmount: number | null // minor units of the batch currency
   receiptAt: Date | null
   receiptPath: string | null
   rateMicros: number | null

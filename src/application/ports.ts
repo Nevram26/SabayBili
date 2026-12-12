@@ -22,6 +22,6 @@ export interface PasabuyRepository {
     version: number
     payment?: { kind: PaymentKind; amountCentavos: number; method: string | null; note: string | null }
     /** Order fields this transition locks, written in the same guarded update. */
-    fields?: Partial<Pick<Order, "yenAmount" | "receiptAt" | "receiptPath" | "rateMicros" | "rateSource" | "finalCentavos" | "feeCentavos">>
+    fields?: Partial<Pick<Order, "receiptAmount" | "receiptAt" | "receiptPath" | "rateMicros" | "rateSource" | "finalCentavos" | "feeCentavos">>
   }): Promise<void>
 }

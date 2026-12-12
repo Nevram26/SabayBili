@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { RECEIPT_MAX_BYTES, checkReceiptFile, parseJapanTime, receiptPath } from "./receipts"
+import { RECEIPT_MAX_BYTES, checkReceiptFile, parseLocalTime, receiptPath } from "./receipts"
 
-describe("parseJapanTime", () => {
+describe("parseLocalTime", () => {
   it("reads datetime-local as Japan time", () => {
-    expect(parseJapanTime("2026-12-18T14:32")?.toISOString()).toBe("2026-12-18T05:32:00.000Z")
-    expect(parseJapanTime("2026-01-01T03:00:30")?.toISOString()).toBe("2025-12-31T18:00:30.000Z")
+    expect(parseLocalTime("2026-12-18T14:32", "Asia/Tokyo")?.toISOString()).toBe("2026-12-18T05:32:00.000Z")
+    expect(parseLocalTime("2026-01-01T03:00:30", "Asia/Tokyo")?.toISOString()).toBe("2025-12-31T18:00:30.000Z")
   })
   it("rejects garbage and impossible dates", async () => {
-    for (const v of ["", "nope", "2026-13-01T10:00", "2026-02-30T10:00", "2026-12-18T24:00", "2026-12-18"]) expect(parseJapanTime(v)).toBeNull()
+    for (const v of ["", "nope", "2026-13-01T10:00", "2026-02-30T10:00", "2026-12-18T24:00", "2026-12-18"]) expect(parseLocalTime(v, "Asia/Tokyo")).toBeNull()
   })
 })
 
@@ -38,5 +38,15 @@ describe("receiptPath", () => {
     const a = receiptPath("own", "ord", file("image/webp"))
     expect(a).toMatch(/^own\/ord\/[0-9a-f-]{36}\.webp$/)
     expect(receiptPath("own", "ord", file("image/webp"))).not.toBe(a)
+  })
+})
+
+describe("parseLocalTime in other zones", () => {
+  it("New York: UTC-5 in January, UTC-4 in July", () => {
+    expect(parseLocalTime("2026-01-15T10:00", "America/New_York")?.toISOString()).toBe("2026-01-15T15:00:00.000Z")
+    expect(parseLocalTime("2026-07-15T10:00", "America/New_York")?.toISOString()).toBe("2026-07-15T14:00:00.000Z")
+  })
+  it("uses the new offset on the day clocks change", () => {
+    expect(parseLocalTime("2026-03-08T12:00", "America/New_York")?.toISOString()).toBe("2026-03-08T16:00:00.000Z")
   })
 })

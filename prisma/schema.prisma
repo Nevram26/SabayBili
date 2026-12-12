@@ -36,6 +36,7 @@ model Batch {
   dpPercent      Int      @default(25)
   feePercent     Int      @default(10)
   feeMinCentavos Int      @default(15000)
+  destination    String   @default("JP")
   createdAt      DateTime @default(now())
   buyers         Buyer[]
   orders         Order[]
@@ -67,7 +68,7 @@ model Order {
   dpDueCentavos    Int
   status           OrderStatus  @default(requested)
   version          Int          @default(0)
-  yenAmount        Int?
+  receiptAmount    Int?         @map("yenAmount") // in the currency minor units (yen, or cents for USD)
   receiptAt        DateTime?
   receiptPath      String?
   rateMicros       Int?

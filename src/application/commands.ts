@@ -1,16 +1,18 @@
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
-import { MAX_CENTAVOS, dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
+import { DESTINATIONS, destinationOf, minorDigits } from "@/domain/destination"
+import { MAX_CENTAVOS, dpDue, finalCentavos, maxReceiptMinor, parseAmount, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
 import { ALL_PAYMENT_METHODS, type Batch, type Order } from "@/domain/order"
 import { transition, type OrderAction } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
-import { checkReceiptFile, parseJapanTime, receiptPath, type ReceiptStorage } from "./receipts"
+import { checkReceiptFile, parseLocalTime, receiptPath, type ReceiptStorage } from "./receipts"
 
 const pct = (label: string, fallback: number) =>
   z.coerce.number(`${label} must be a whole number.`).int(`${label} must be a whole number.`).min(0, `${label} must be 0 to 100%.`).max(100, `${label} must be 0 to 100%.`).default(fallback)
 
 export const createBatchInput = z.object({
   name: z.string().trim().min(1, "Give the batch a name.").max(80, "Name is too long (80 max)."),
+  destination: z.string().refine((c) => Object.hasOwn(DESTINATIONS, c), "Pick a destination from the list.").default("JP"),
   dpPercent: pct("Down payment", 25),
   feePercent: pct("Service fee", 10),
   feeMinPesos: z.coerce.number("Minimum fee must be a whole number of pesos.").int("Minimum fee must be a whole number of pesos.").min(0, "Minimum fee can't be negative.").max(100000, "Minimum fee can be at most ₱100,000.").default(150),
@@ -84,18 +86,23 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
   return { ok: true }
 }
 
-const yen = z
-  .string("Enter the yen amount.")
-  .trim()
-  .regex(/^(\d{1,3}(,\d{3})+|\d+)$/, "Enter the yen amount as a whole number.")
-  .transform((s) => Number(s.replaceAll(",", "")))
-  .refine((n) => n > 0, "Yen amount must be more than zero.")
-  .refine((n) => n <= 10_000_000, "Yen amount can be at most ¥10,000,000.")
+/** The receipt total in the destination's currency, as minor units. The form field is still called `yen` (it predates other currencies). */
+const receiptTotal = (currency: string, digits: number) =>
+  z.string(`Enter the receipt total in ${currency}.`).transform((s, ctx) => {
+    try {
+      const n = parseAmount(s, digits, maxReceiptMinor(digits))
+      if (n > 0) return n
+      ctx.addIssue({ code: "custom", message: "Receipt total must be more than zero." })
+    } catch (e) {
+      ctx.addIssue({ code: "custom", message: e instanceof RangeError ? `Receipt total can be at most 10,000,000 ${currency}.` : digits ? `Enter the receipt total in ${currency}, like 19.99.` : `Enter the receipt total in ${currency} as a whole number.` })
+    }
+    return z.NEVER
+  })
 
-export const markBoughtInput = z.object({
-  yen,
+export const markBoughtInput = (dest: ReturnType<typeof destinationOf>) => z.object({
+  yen: receiptTotal(dest.currency, minorDigits(dest.currency)),
   receiptAt: z.string("Enter the receipt date and time.").transform((s, ctx) => {
-    const at = parseJapanTime(s.trim())
+    const at = parseLocalTime(s.trim(), dest.timeZone)
     if (!at) ctx.addIssue({ code: "custom", message: "Enter the receipt date and time." })
     return at ?? z.NEVER
   }),
@@ -107,14 +114,14 @@ export const markBoughtInput = z.object({
 
 /** Status comes only from transition(), which runs before the upload so an illegal action never leaves an orphan file. */
 export async function markBought(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
-  const parsed = await markBoughtInput.safeParseAsync(raw)
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
-  const { yen: yenAmount, receiptAt, receipt } = parsed.data
+  const parsed = await markBoughtInput(destinationOf(batch.destination)).safeParseAsync(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const { yen: receiptAmount, receiptAt, receipt } = parsed.data
   const path = receiptPath(ownerId, orderId, receipt)
-  const result = transition(order, { type: "mark_bought", yenAmount, receiptAt, receiptPath: path, now })
+  const result = transition(order, { type: "mark_bought", receiptAmount, receiptAt, receiptPath: path, now })
   if (!result.ok) return result
   try {
     await storage.upload(path, receipt)
@@ -123,7 +130,7 @@ export async function markBought(repo: PasabuyRepository, storage: ReceiptStorag
   }
   // ponytail: a failed DB write after a successful upload leaves an orphan object; add a cleanup job if it ever matters.
   try {
-    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : "Bought in Japan", fields: { yenAmount, receiptAt, receiptPath: path } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: order.status === "requested" ? "Bought with no DP (at risk)" : `Bought in ${destinationOf(batch.destination).label}`, fields: { receiptAmount, receiptAt, receiptPath: path } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }
@@ -142,16 +149,16 @@ export const setRateInput = z.object({
   source: z.enum(["google", "card"], "Pick where the rate came from."),
 })
 
-/** Price and fee are computed here from the stored yen; nothing money-like is read from `raw` except the rate. */
+/** Price and fee are computed here from the stored receipt amount; nothing money-like is read from `raw` except the rate. */
 export async function setRate(repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = setRateInput.safeParse(raw)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
-  if (order.yenAmount == null) return { ok: false, error: "Mark the order bought before setting the rate." }
+  if (order.receiptAmount == null) return { ok: false, error: "Mark the order bought before setting the rate." }
   const { rate: rateMicros, source } = parsed.data
-  const final = finalCentavos(order.yenAmount, rateMicros)
+  const final = finalCentavos(order.receiptAmount, rateMicros, minorDigits(destinationOf(batch.destination).currency))
   const fee = pasabuyFee(final, batch.feePercent, batch.feeMinCentavos)
   const result = transition(order, { type: "set_rate", finalCentavos: final, feeCentavos: fee })
   if (!result.ok) return result
@@ -191,14 +198,14 @@ export const recordBalance = (repo: PasabuyRepository, ownerId: string, orderId:
 export const recordRefund = (repo: PasabuyRepository, ownerId: string, orderId: string, raw: unknown) => recordPayment(repo, ownerId, orderId, raw, "refund")
 
 /** For actions that take no form input: sold out and hand over. */
-async function simpleAction(repo: PasabuyRepository, ownerId: string, orderId: string, action: OrderAction, note: (o: Order) => string): Promise<{ ok: true } | { ok: false; error: string }> {
+async function simpleAction(repo: PasabuyRepository, ownerId: string, orderId: string, action: OrderAction, note: (o: Order, b: Batch) => string): Promise<{ ok: true } | { ok: false; error: string }> {
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const result = transition(order, action)
   if (!result.ok) return result
   try {
-    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: note(order) })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: note(order, batch) })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }
@@ -206,31 +213,32 @@ async function simpleAction(repo: PasabuyRepository, ownerId: string, orderId: s
 }
 
 export const markSoldOut = (repo: PasabuyRepository, ownerId: string, orderId: string) =>
-  simpleAction(repo, ownerId, orderId, { type: "mark_sold_out" }, (o) => (o.payments.length ? "Sold out in Japan" : "Sold out · nothing was paid, order closed"))
+  simpleAction(repo, ownerId, orderId, { type: "mark_sold_out" }, (o, b) => (o.payments.length ? `Sold out in ${destinationOf(b.destination).label}` : "Sold out · nothing was paid, order closed"))
 
 export const handOver = (repo: PasabuyRepository, ownerId: string, orderId: string) => simpleAction(repo, ownerId, orderId, { type: "hand_over" }, () => "Handed over")
 
-export const editReceiptInput = markBoughtInput.omit({ receipt: true }).extend({
+export const editReceiptInput = (dest: ReturnType<typeof destinationOf>) => markBoughtInput(dest).omit({ receipt: true }).extend({
   // An untouched file input arrives as an empty File: keep the old photo.
-  receipt: z.preprocess((v) => (v instanceof File && v.size === 0 ? undefined : v), markBoughtInput.shape.receipt.optional()),
+  receipt: z.preprocess((v) => (v instanceof File && v.size === 0 ? undefined : v), markBoughtInput(dest).shape.receipt.optional()),
   rate: optional(setRateInput.shape.rate),
   source: optional(setRateInput.shape.source),
 })
 
 /** Corrects the receipt (and, once priced, the rate); price and fee are recomputed here. Like markBought, transition() runs before any upload. */
 export async function editReceipt(repo: PasabuyRepository, storage: ReceiptStorage, ownerId: string, orderId: string, raw: unknown, now = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
-  const parsed = await editReceiptInput.safeParseAsync(raw)
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
-  const { yen: yenAmount, receiptAt, receipt, rate, source } = parsed.data
+  const dest = destinationOf(batch.destination)
+  const parsed = await editReceiptInput(dest).safeParseAsync(raw)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
+  const { yen: receiptAmount, receiptAt, receipt, rate, source } = parsed.data
   const priced = order.status === "priced"
   const rateMicros = rate ?? order.rateMicros
   const rateSource = source ?? order.rateSource
-  const final = priced && rateMicros != null ? finalCentavos(yenAmount, rateMicros) : null
+  const final = priced && rateMicros != null ? finalCentavos(receiptAmount, rateMicros, minorDigits(dest.currency)) : null
   const fee = final === null ? null : pasabuyFee(final, batch.feePercent, batch.feeMinCentavos)
-  const result = transition(order, { type: "edit_receipt", yenAmount, receiptAt, now, finalCentavos: final, feeCentavos: fee })
+  const result = transition(order, { type: "edit_receipt", receiptAmount, receiptAt, now, finalCentavos: final, feeCentavos: fee })
   if (!result.ok) return result
   const path = receipt ? receiptPath(ownerId, orderId, receipt) : order.receiptPath
   if (receipt) {
@@ -244,7 +252,7 @@ export async function editReceipt(repo: PasabuyRepository, storage: ReceiptStora
   try {
     await repo.saveTransition({
       orderId, from: order.status, version: order.version, to: result.status, note: rateChanged ? "Receipt and rate corrected" : "Receipt corrected",
-      fields: { yenAmount, receiptAt, receiptPath: path, ...(priced && { rateMicros, rateSource, finalCentavos: final, feeCentavos: fee }) },
+      fields: { receiptAmount, receiptAt, receiptPath: path, ...(priced && { rateMicros, rateSource, finalCentavos: final, feeCentavos: fee }) },
     })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }

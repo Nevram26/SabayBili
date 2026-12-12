@@ -167,14 +167,14 @@ describe("editReceipt", () => {
     const { r, storage } = await edit(id, { yen: "20,000", receipt: jpg() })
     expect(r.ok).toBe(false)
     expect(storage.files.size).toBe(0)
-    expect((await get(id)).yenAmount).toBe(19800)
+    expect((await get(id)).receiptAmount).toBe(19800)
   })
 
   it("a bought order keeps its old photo without a new file, and takes a new one with it", async () => {
     const id = await setup({ estimate: "8,000", dp: "2000", yen: "19,800" })
     const oldPath = (await get(id)).receiptPath
     expect((await edit(id, { yen: "20,000" })).r).toEqual({ ok: true })
-    expect(await get(id)).toMatchObject({ status: "bought", yenAmount: 20000, receiptPath: oldPath })
+    expect(await get(id)).toMatchObject({ status: "bought", receiptAmount: 20000, receiptPath: oldPath })
     const { r, storage } = await edit(id, { receipt: jpg() })
     expect(r).toEqual({ ok: true })
     const order = await get(id)

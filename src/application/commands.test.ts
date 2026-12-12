@@ -147,7 +147,7 @@ describe("markBought", () => {
     const { r, storage } = await bought(id)
     expect(r).toEqual({ ok: true })
     const order = (await repo.getOrder(id))!
-    expect(order).toMatchObject({ status: "bought", yenAmount: 19800 })
+    expect(order).toMatchObject({ status: "bought", receiptAmount: 19800 })
     expect(order.receiptAt?.toISOString()).toBe("2026-12-18T05:32:00.000Z")
     expect(storage.files.has(order.receiptPath!)).toBe(true)
     expect(order.events.at(-1)?.note).toBe("Bought in Japan")
@@ -239,5 +239,28 @@ describe("setRate", () => {
     expect((await repo.getOrder(id))!.status).toBe("bought")
     expect((await setRate(repo, "A", id, { rate: "0.385", source: "google" })).ok).toBe(true)
     expect((await setRate(repo, "A", id, { rate: "0.4", source: "google" })).ok).toBe(false)
+  })
+})
+
+describe("destinations", () => {
+  const jpg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "r.jpg", { type: "image/jpeg" })
+  it("rejects an unknown destination and defaults to Japan", async () => {
+    expect((await createBatch(repo, "A", { name: "x", destination: "XX" })).ok).toBe(false)
+    const r = await createBatch(repo, "A", { name: "x" })
+    expect(r.ok && r.batch.destination).toBe("JP")
+  })
+  it("USD batch: dollars and cents in, pesos out", async () => {
+    const b = await createBatch(repo, "A", { name: "LA", destination: "US-W" })
+    if (!b.ok) throw new Error(b.error)
+    const o = await addOrder(repo, "A", b.batch.id, { item: "x", estimate: "1,500", buyerName: "Z" })
+    if (!o.ok) throw new Error(o.error)
+    const id = o.order.id
+    const now = new Date("2026-07-20T00:00:00Z")
+    const form = { receiptAt: "2026-07-15T10:00", receipt: jpg() }
+    expect((await markBought(repo, demoReceiptStorage(), "A", id, { ...form, yen: "19.999" }, now)).ok).toBe(false)
+    expect(await markBought(repo, demoReceiptStorage(), "A", id, { ...form, yen: "19.99" }, now)).toEqual({ ok: true })
+    expect(await repo.getOrder(id)).toMatchObject({ receiptAmount: 1999, receiptAt: new Date("2026-07-15T17:00:00Z") })
+    expect(await setRate(repo, "A", id, { rate: "56.5", source: "google" })).toEqual({ ok: true })
+    expect(await repo.getOrder(id)).toMatchObject({ status: "priced", finalCentavos: 112944, feeCentavos: 15000 })
   })
 })
