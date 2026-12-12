@@ -2,7 +2,7 @@
 export const FPS = 30
 export const EMAIL = "reviewer@sabaybili.demo"
 export const PASSWORD = "sabaybili-demo-2026"
-export const NOTE = "GCash ref 4821"
+export const NOTE = "1009 482 715 360" // a 13-digit ref, number only
 export const MUSIC_OFFSET = 13.81 // the track's drop (16.713 s) lands on the title wipe at 2.9 s
 
 // Real scrolls, captured as one still per video frame.
@@ -66,8 +66,12 @@ T.page3 = T.clickRow + 0.25
 // 04 record a payment
 T.cap4 = T.page3 + 0.45
 T.lift = T.page3 + 0.6 // the settlement card lifts out, the page dims
-T.toNote = T.lift + 0.55
-T.clickNote = T.toNote + 0.55
+T.toMethod = T.lift + 0.55
+T.clickMethod = T.toMethod + 0.5 // the provider list opens
+T.toPick = T.clickMethod + 0.4
+T.pickMethod = T.toPick + 0.35 // GCash picked, list closes
+T.toNote = T.pickMethod + 0.3
+T.clickNote = T.toNote + 0.45
 KEYS.note = typing(NOTE, T.clickNote + 0.25)
 T.toRecord = KEYS.note.at(-1)! + 0.3
 T.hoverRecord = T.toRecord + 0.3
@@ -92,7 +96,7 @@ export const DURATION = T.end + 3.1
 export { T, KEYS, CARDS }
 
 // What the sound design hears.
-const click = [T.clickEmail, T.clickPass, T.clickSignIn, T.clickBatch, T.clickRow, T.clickNote, T.clickRecord]
+const click = [T.clickEmail, T.clickPass, T.clickSignIn, T.clickBatch, T.clickRow, T.clickMethod, T.pickMethod, T.clickNote, T.clickRecord]
 export const EVENTS = [
   { name: "logo", t: 0.4 }, { name: "line", t: 0.66 }, { name: "line", t: 0.82 },
   { name: "wipe", t: T.wipe }, { name: "wipe", t: T.phoneWipe },

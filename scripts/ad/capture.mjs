@@ -102,13 +102,43 @@ await row.click(); await page.waitForURL((u) => u.pathname === "/orders/ord-onit
 
 // 04 record a payment
 await settle(); await park()
-await page.evaluate(() => scrollTo(0, 40)) // the settlement card is taller than the 720px window at scroll 0; keep its bottom on screen
-await shot("order")
 const settlement = () => page.locator("section.bg-charcoal").filter({ hasText: "Settlement" })
+{ // the settlement card is taller than the 720px window at scroll 0; scroll just enough to keep its bottom on screen
+  const b = await settlement().boundingBox()
+  await page.evaluate((y) => scrollTo(0, y), Math.max(0, Math.ceil(b.y + b.height - 704)))
+}
+await shot("order")
 await rect("cardPre", settlement()); await rect("paidPre", page.getByText("Paid so far").first())
 const note = page.locator("#balance-amount-note"), record = page.getByRole("button", { name: "Record balance payment" })
 await rect("note", note); await rect("record", record)
-await note.evaluate((el) => { el.spellcheck = false }) // no red squiggle under "GCash" in the typed stills
+await note.evaluate((el) => { el.spellcheck = false }) // no red squiggle in the typed stills
+// "Paid via": a native <select> popup never shows in screenshots, so draw a stand-in list from its real options.
+const method = page.locator("#balance-amount-method")
+await rect("method", method)
+await method.focus()
+await method.evaluate((s) => {
+  const r = s.getBoundingClientRect(), mono = getComputedStyle(document.querySelector(`label[for="${s.id}"]`)).fontFamily
+  const m = document.createElement("div")
+  m.id = "fake-menu"
+  Object.assign(m.style, { position: "fixed", left: `${r.left}px`, top: `${r.bottom + 6}px`, width: `${r.width}px`, maxHeight: "190px", overflow: "hidden", zIndex: "99", background: "#1e1e1e", border: "1px solid rgba(255,255,255,.16)", borderRadius: "12px", padding: "6px", boxShadow: "0 18px 40px rgba(0,0,0,.55)", fontSize: "14px", color: "#fff" })
+  for (const g of s.querySelectorAll("optgroup")) {
+    const h = document.createElement("div")
+    Object.assign(h.style, { fontFamily: mono, fontSize: "10px", letterSpacing: ".16em", textTransform: "uppercase", color: "rgba(255,255,255,.5)", padding: "6px 10px 4px" })
+    h.textContent = g.label; m.append(h)
+    for (const o of g.querySelectorAll("option")) {
+      const d = document.createElement("div")
+      d.dataset.opt = o.textContent
+      Object.assign(d.style, { padding: "6px 10px", borderRadius: "8px", background: o.textContent === "GCash" ? "rgba(255,255,255,.12)" : "transparent" })
+      d.textContent = o.textContent; m.append(d)
+    }
+  }
+  document.body.append(m)
+})
+await shot("order-m-open")
+await rect("pick", page.locator('#fake-menu [data-opt="GCash"]'))
+await page.evaluate(() => document.getElementById("fake-menu").remove())
+await method.selectOption("GCash")
+await shot("order-m-picked")
 await typeInto(note, NOTE, "order-n")
 await record.hover(); await shot("order-hover")
 await slow(2500); await record.click(); await page.waitForTimeout(300)

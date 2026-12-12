@@ -37,6 +37,7 @@ const CUTS: Cut[] = [
   { t: T.page2, src: st("batch"), ease: 0.45, slide: true },
   { t: T.batchScroll, src: S.seqs.batch }, { t: T.hoverRow, src: st("batch-hover") },
   { t: T.page3, src: st("order"), ease: 0.45, slide: true },
+  { t: T.clickMethod, src: st("order-m-open") }, { t: T.pickMethod, src: st("order-m-picked") },
   { t: T.clickNote, src: st("order-n0") }, ...typed("order-n", KEYS.note),
   { t: T.hoverRecord, src: st("order-hover") }, { t: T.pending, src: st("order-pending") },
   { t: T.done, src: st("order-done"), ease: 0.25 },
@@ -55,7 +56,7 @@ const CARDS_VIEW = frame((248 + 1280) / 2, R.card0.y, R.card0.y + R.card0.h + 20
 // Payment: the settlement card from "Paid so far" down, lifted out of the dimmed page.
 const crop = (card: Rect): Rect => ({ x: card.x, y: R.paidPre.y - 14, w: card.w, h: card.y + card.h - (R.paidPre.y - 14) })
 const LIFT_PRE = crop(R.cardPre), LIFT_POST = crop(R.cardPost)
-const liftView = (r: Rect) => frame(r.x + r.w / 2, r.y, r.y + r.h, 2)
+const liftView = (r: Rect) => frame(r.x + r.w / 2, r.y, r.y + r.h, Math.min(2, 880 / r.h)) // 2x, or smaller so the card clears the caption
 const MOVES = [
   { t: T.zoomIn, d: 0.9, to: SIGN_IN },
   { t: T.zoomOut1, d: 0.85, to: FULL },
@@ -86,10 +87,12 @@ const CUR_MOVES: { t: number; d: number; to: [number, number] }[] = [
   ...CARDS.map((t, i) => ({ t: t - 0.45, d: 0.45, to: [R[`val${i}`].x + 80, mid(R[`val${i}`])[1]] as [number, number] })),
   { t: T.toBatch, d: 0.55, to: mid(R.viewBatch) },
   { t: T.toRow, d: 0.5, to: mid(R.row) },
-  { t: T.toNote, d: 0.5, to: mid(R.note) },
+  { t: T.toMethod, d: 0.45, to: [R.method.x + R.method.w - 36, mid(R.method)[1]] as [number, number] },
+  { t: T.toPick, d: 0.3, to: [R.pick.x + 70, mid(R.pick)[1]] as [number, number] },
+  { t: T.toNote, d: 0.4, to: [R.note.x + R.note.w - 36, mid(R.note)[1]] as [number, number] }, // right end: the typed ref stays readable
   { t: T.toRecord, d: 0.4, to: mid(R.record) },
 ]
-const CLICKS = [T.clickEmail, T.clickPass, T.clickSignIn, T.clickBatch, T.clickRow, T.clickNote, T.clickRecord]
+const CLICKS = [T.clickEmail, T.clickPass, T.clickSignIn, T.clickBatch, T.clickRow, T.clickMethod, T.pickMethod, T.clickNote, T.clickRecord]
 function cursorAt(t: number): [number, number] {
   let [x, y] = CUR_START
   for (const m of CUR_MOVES) {
