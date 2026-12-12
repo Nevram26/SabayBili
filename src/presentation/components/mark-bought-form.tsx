@@ -12,7 +12,8 @@ export function MarkBoughtForm({ action, atRisk }: { action: MarkBoughtAction; a
   const [fieldError, checkRef, alertId] = useFieldCheck()
   const [at, setAt] = useState("") // set after mount so server and client markup match
   useEffect(() => setAt(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16)), [])
-  return <form ref={checkRef} onSubmit={onSubmit} className="flex flex-col gap-2">
+  return <form ref={checkRef} onSubmit={onSubmit} className="flex flex-col gap-2 border-t border-white/15 pt-4">
+    <p className="text-sm font-bold text-white">Bought it? Log the receipt</p>
     {atRisk && <p className="text-xs font-semibold text-amber-300">No DP yet — this purchase is at risk.</p>}
     <label className={label} htmlFor="receipt-yen">Receipt total</label>
     <div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/60">¥</span><input id="receipt-yen" name="yen" required inputMode="numeric" placeholder="19,800" className={`${input} pl-7`} /></div>
