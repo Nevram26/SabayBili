@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src="docs/assets/walkthrough.gif" alt="Recording a GCash balance payment until the balance is zero, then the buyer seeing it settled on their phone" width="800"><br>
-  <sub>Record a payment → the balance hits ₱0 → the buyer sees it on their phone. <a href="docs/assets/sabaybili-ad.mp4"><b>Watch the 40-second ad (1080p)</b></a></sub>
+  <sub>Record a payment → the balance hits ₱0 → the buyer sees it on their phone. <a href="docs/assets/sabaybili-ad.mp4"><b>Watch the ad with sound (1080p)</b></a><br>Music: “Background Music” by lnplusmusic via Pixabay</sub>
 </p>
 
 ---
