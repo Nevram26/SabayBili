@@ -21,7 +21,7 @@ export function statusLabel(view: { status: OrderStatus; refundOwed: number }) {
   switch (view.status) {
     case "requested": return "Awaiting DP"
     case "dp_paid": return "DP paid"
-    case "bought": return "Price pending"
+    case "bought": return "Waiting for the rate"
     case "priced": return "Balance due"
     case "paid": return view.refundOwed > 0 ? "Refund owed" : "Ready to hand over"
     case "sold_out": return view.refundOwed > 0 ? "Refund owed" : "Closed"
@@ -30,7 +30,7 @@ export function statusLabel(view: { status: OrderStatus; refundOwed: number }) {
   }
 }
 
-export const PAYMENT_LABEL = { dp: "Down payment received", balance: "Balance payment", refund: "Refund sent" } as const
+export const PAYMENT_LABEL = { dp: "DP received", balance: "Balance received", refund: "Refund sent" } as const
 
 export const RATE_SOURCE_LABEL = { google: "Google · receipt time", card: "Card charge" } as const
 
