@@ -8,7 +8,7 @@ type Action = (prev: { error?: string } | undefined, formData: FormData) => Prom
 export function LoginForm({ action }: { action: Action }) {
   const [state, formAction, pending] = useActionState(action, undefined)
   const [fieldError, checkRef] = useFieldCheck()
-  const input = "mt-2 h-12 w-full rounded-xl border border-border bg-card px-4 text-sm outline-none focus:ring-2 focus:ring-ring"
+  const input = "mt-2 h-12 w-full rounded-xl border border-border bg-card px-4 text-sm"
   return <form ref={checkRef} action={formAction} className="mt-7">
     <label className="block text-sm font-semibold" htmlFor="login-email">Email address</label>
     <input id="login-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={input} />

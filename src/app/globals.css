@@ -62,12 +62,16 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Visible keyboard focus (WCAG 2.4.7). Unlayered, so it beats utility outline-none. */
+:focus-visible { outline: 2px solid var(--charcoal); outline-offset: 2px; }
+.bg-charcoal :focus-visible, .bg-charcoal:focus-visible { outline-color: var(--lime); }
 
 
 /* Dialogs rise in; the backdrop fades. */
