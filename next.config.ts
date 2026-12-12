@@ -1,8 +1,8 @@
 import type { NextConfig } from "next"
 
 const config: NextConfig = {
-  // Receipt photos (up to 5 MB) arrive through Server Actions; the default body limit is 1 MB.
-  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  // Receipt photos (up to 4 MB) arrive through Server Actions (default limit 1 MB); Vercel caps bodies at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
 }
 
 export default config

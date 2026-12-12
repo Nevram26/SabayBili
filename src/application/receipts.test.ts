@@ -19,7 +19,7 @@ describe("checkReceiptFile", () => {
     expect(checkReceiptFile(null)).not.toBeNull()
     expect(checkReceiptFile(file("image/png", 0))).not.toBeNull()
   })
-  it("rejects files over 5 MB", () => {
+  it("rejects files over 4 MB", () => {
     expect(checkReceiptFile(file("image/png", RECEIPT_MAX_BYTES))).toBeNull()
     expect(checkReceiptFile(file("image/png", RECEIPT_MAX_BYTES + 1))).not.toBeNull()
   })

@@ -160,7 +160,7 @@ describe("markBought", () => {
 
   it("refuses bad input and uploads nothing", async () => {
     const id = await setup("8,000", "2000")
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "b.jpg", { type: "image/jpeg" })
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "b.jpg", { type: "image/jpeg" })
     const bad = [{ receiptAt: "2026-12-19T09:01" }, { receiptAt: "nope" }, { receipt: undefined }, { receipt: big }, { receipt: new File(["x"], "r.pdf", { type: "application/pdf" }) }, { yen: "0" }, { yen: "abc" }, { yen: "10,000,001" }]
     for (const over of bad) {
       const { r, storage } = await bought(id, over)

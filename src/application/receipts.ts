@@ -6,7 +6,8 @@ export interface ReceiptStorage {
   signedUrl(path: string): Promise<string | null>
 }
 
-export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024
+// Vercel Functions cap request bodies at 4.5 MB; 4 MB leaves room for the other form fields.
+export const RECEIPT_MAX_BYTES = 4 * 1024 * 1024
 
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" } as const
 export const RECEIPT_TYPES = Object.keys(EXT)
@@ -14,7 +15,7 @@ export const RECEIPT_TYPES = Object.keys(EXT)
 /** Server-side check of an uploaded file; returns an error message or null. */
 export function checkReceiptFile(file: File | null): string | null {
   if (!file || file.size === 0) return "Choose a receipt photo"
-  if (file.size > RECEIPT_MAX_BYTES) return "Receipt photo must be 5 MB or smaller"
+  if (file.size > RECEIPT_MAX_BYTES) return "Receipt photo must be 4 MB or smaller"
   if (!RECEIPT_TYPES.includes(file.type)) return "Receipt must be a JPEG, PNG, WebP or HEIC photo"
   return null
 }
