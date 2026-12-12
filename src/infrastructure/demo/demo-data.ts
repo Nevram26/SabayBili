@@ -25,23 +25,23 @@ const base = { version: 0, link: null, yenAmount: null, receiptAt: null, receipt
 export const demoOrders: Order[] = [
   {
     ...base, id: "ord-onitsuka", batchId: "tokyo-dec", buyerId: "buyer-mika", item: "Onitsuka Tiger Mexico 66 — Birch / Peacoat",
-    estimateCentavos: 800000, dpDueCentavos: 200000, status: "priced", yenAmount: 19800, receiptAt: d("2026-12-18T05:32:00Z"), receiptPath: "demo/onitsuka.jpg",
+    estimateCentavos: 800000, dpDueCentavos: 200000, status: "priced", yenAmount: 19800, receiptAt: d("2026-12-08T05:32:00Z"), receiptPath: "demo/onitsuka.jpg",
     rateMicros: 385000, rateSource: "google", finalCentavos: 762300, feeCentavos: 76230, createdAt: d("2026-12-03T03:00:00Z"),
     payments: [pay("ord-onitsuka", 1, "dp", 200000, "GCash", "2026-12-04T09:15:00Z")],
-    events: [ev("ord-onitsuka", 1, null, "requested", "2026-12-03T03:00:00Z"), ev("ord-onitsuka", 2, "requested", "dp_paid", "2026-12-04T09:15:00Z"), ev("ord-onitsuka", 3, "dp_paid", "bought", "2026-12-18T05:32:00Z"), ev("ord-onitsuka", 4, "bought", "priced", "2026-12-18T06:00:00Z", "Rate from Google at receipt time")],
+    events: [ev("ord-onitsuka", 1, null, "requested", "2026-12-03T03:00:00Z"), ev("ord-onitsuka", 2, "requested", "dp_paid", "2026-12-04T09:15:00Z"), ev("ord-onitsuka", 3, "dp_paid", "bought", "2026-12-08T05:32:00Z"), ev("ord-onitsuka", 4, "bought", "priced", "2026-12-08T06:00:00Z", "Rate from Google at receipt time")],
   },
   {
     ...base, id: "ord-bodywash", batchId: "tokyo-dec", buyerId: "buyer-ari", item: "CeraVe Hydrating Body Wash (FB live)",
-    estimateCentavos: 100000, dpDueCentavos: 25000, status: "priced", yenAmount: 2480, receiptAt: d("2026-12-18T06:08:00Z"), receiptPath: "demo/cerave.jpg",
+    estimateCentavos: 100000, dpDueCentavos: 25000, status: "priced", yenAmount: 2480, receiptAt: d("2026-12-08T06:08:00Z"), receiptPath: "demo/cerave.jpg",
     rateMicros: 385000, rateSource: "card", finalCentavos: 95480, feeCentavos: 15000, createdAt: d("2026-12-05T04:00:00Z"),
     payments: [],
-    events: [ev("ord-bodywash", 1, null, "requested", "2026-12-05T04:00:00Z"), ev("ord-bodywash", 2, "requested", "bought", "2026-12-18T06:08:00Z", "Bought without a down payment"), ev("ord-bodywash", 3, "bought", "priced", "2026-12-18T06:30:00Z", "Rate from card charge")],
+    events: [ev("ord-bodywash", 1, null, "requested", "2026-12-05T04:00:00Z"), ev("ord-bodywash", 2, "requested", "bought", "2026-12-08T06:08:00Z", "Bought without a down payment"), ev("ord-bodywash", 3, "bought", "priced", "2026-12-08T06:30:00Z", "Rate from card charge")],
   },
   {
     ...base, id: "ord-skincare", batchId: "tokyo-dec", buyerId: "buyer-mika", item: "Shiseido skincare set",
     estimateCentavos: 300000, dpDueCentavos: 75000, status: "sold_out", createdAt: d("2026-12-03T03:30:00Z"),
     payments: [pay("ord-skincare", 1, "dp", 75000, "GCash", "2026-12-04T09:20:00Z")],
-    events: [ev("ord-skincare", 1, null, "requested", "2026-12-03T03:30:00Z"), ev("ord-skincare", 2, "requested", "dp_paid", "2026-12-04T09:20:00Z"), ev("ord-skincare", 3, "dp_paid", "sold_out", "2026-12-18T07:00:00Z", "Out of stock in store")],
+    events: [ev("ord-skincare", 1, null, "requested", "2026-12-03T03:30:00Z"), ev("ord-skincare", 2, "requested", "dp_paid", "2026-12-04T09:20:00Z"), ev("ord-skincare", 3, "dp_paid", "sold_out", "2026-12-08T07:00:00Z", "Out of stock in store")],
   },
   {
     ...base, id: "ord-newbalance", batchId: "osaka-nov", buyerId: "buyer-noah", item: "New Balance 530 — White / Silver",
