@@ -24,7 +24,7 @@ export function ConfirmActionButton({ action, label, title, confirmLabel, danger
       <div className="flex items-start gap-4">
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${danger ? "bg-destructive/10 text-destructive" : "bg-lime text-charcoal"}`}><Icon size={18} /></span>
         <div>
-          <SectionLabel>{danger ? "Can't be undone" : "Final step"}</SectionLabel>
+          <SectionLabel>{danger ? "Can't be undone" : "Please confirm"}</SectionLabel>
           <h2 id={id} className="mt-2 text-2xl font-black tracking-tight">{title}</h2>
           <div className="mt-2 text-sm leading-relaxed text-muted-foreground">{children}</div>
         </div>
@@ -32,7 +32,7 @@ export function ConfirmActionButton({ action, label, title, confirmLabel, danger
       <FormAlert message={state?.error} className="mt-4" />
       <div className="mt-6 flex gap-3">
         <button type="button" data-autofocus onClick={() => setOpen(false)} className="h-11 flex-1 rounded-full border border-border text-sm font-bold hover:bg-muted">Cancel</button>
-        <button disabled={pending} className={`h-11 flex-1 rounded-full text-sm font-bold text-white disabled:opacity-60 ${danger ? "bg-destructive" : "bg-charcoal"}`}>{pending ? "Saving…" : confirmLabel}</button>
+        <button disabled={pending} className={`h-11 flex-1 rounded-full text-sm font-bold text-white disabled:opacity-60 ${danger ? "bg-destructive" : "bg-charcoal"}`}>{pending ? "Working…" : confirmLabel}</button>
       </div>
     </form></Modal>}
   </>
