@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/walkthrough.gif" alt="Walkthrough: sign in, the dashboard, a batch, an order, and the buyer's private view" width="880">
+  <img src="docs/assets/walkthrough.gif" alt="Walkthrough: sign in, check the dashboard, open an order, record a GCash balance payment, and see the buyer's view update to settled" width="800"><br>
+  <sub>Sign in → dashboard → record a balance payment → the buyer sees it settled. <a href="docs/assets/walkthrough.mp4">Watch in full quality</a></sub>
 </p>
 
 ---
