@@ -27,7 +27,7 @@ export const demoOrders: Order[] = [
     ...base, id: "ord-onitsuka", batchId: "tokyo-dec", buyerId: "buyer-mika", item: "Onitsuka Tiger Mexico 66 — Birch / Peacoat",
     estimateCentavos: 800000, dpDueCentavos: 200000, status: "priced", yenAmount: 19800, receiptAt: d("2026-12-08T05:32:00Z"), receiptPath: "demo/onitsuka.jpg",
     rateMicros: 385000, rateSource: "google", finalCentavos: 762300, feeCentavos: 76230, createdAt: d("2026-12-03T03:00:00Z"),
-    payments: [pay("ord-onitsuka", 1, "dp", 200000, "GCash", "2026-12-04T09:15:00Z")],
+    payments: [pay("ord-onitsuka", 1, "dp", 200000, "1009 346 128 554", "2026-12-04T09:15:00Z")],
     events: [ev("ord-onitsuka", 1, null, "requested", "2026-12-03T03:00:00Z"), ev("ord-onitsuka", 2, "requested", "dp_paid", "2026-12-04T09:15:00Z"), ev("ord-onitsuka", 3, "dp_paid", "bought", "2026-12-08T05:32:00Z"), ev("ord-onitsuka", 4, "bought", "priced", "2026-12-08T06:00:00Z", "Rate from Google at receipt time")],
   },
   {
@@ -40,14 +40,14 @@ export const demoOrders: Order[] = [
   {
     ...base, id: "ord-skincare", batchId: "tokyo-dec", buyerId: "buyer-mika", item: "Shiseido skincare set",
     estimateCentavos: 300000, dpDueCentavos: 75000, status: "sold_out", createdAt: d("2026-12-03T03:30:00Z"),
-    payments: [pay("ord-skincare", 1, "dp", 75000, "GCash", "2026-12-04T09:20:00Z")],
+    payments: [pay("ord-skincare", 1, "dp", 75000, "1009 346 207 913", "2026-12-04T09:20:00Z")],
     events: [ev("ord-skincare", 1, null, "requested", "2026-12-03T03:30:00Z"), ev("ord-skincare", 2, "requested", "dp_paid", "2026-12-04T09:20:00Z"), ev("ord-skincare", 3, "dp_paid", "sold_out", "2026-12-08T07:00:00Z", "Out of stock in store")],
   },
   {
     ...base, id: "ord-newbalance", batchId: "osaka-nov", buyerId: "buyer-noah", item: "New Balance 530 — White / Silver",
     estimateCentavos: 690000, dpDueCentavos: 172500, status: "paid", yenAmount: 16900, receiptAt: d("2026-11-21T02:14:00Z"), receiptPath: "demo/nb530.jpg",
     rateMicros: 382000, rateSource: "google", finalCentavos: 645580, feeCentavos: 64558, createdAt: d("2026-11-05T03:00:00Z"),
-    payments: [pay("ord-newbalance", 1, "dp", 172500, "GCash", "2026-11-06T10:00:00Z"), pay("ord-newbalance", 2, "balance", 537638, "Bank transfer", "2026-11-28T11:30:00Z")],
+    payments: [pay("ord-newbalance", 1, "dp", 172500, "1008 917 530 246", "2026-11-06T10:00:00Z"), pay("ord-newbalance", 2, "balance", 537638, "0458 2291 0736", "2026-11-28T11:30:00Z")],
     events: [ev("ord-newbalance", 1, null, "requested", "2026-11-05T03:00:00Z"), ev("ord-newbalance", 2, "requested", "dp_paid", "2026-11-06T10:00:00Z"), ev("ord-newbalance", 3, "dp_paid", "bought", "2026-11-21T02:14:00Z"), ev("ord-newbalance", 4, "bought", "priced", "2026-11-21T03:00:00Z"), ev("ord-newbalance", 5, "priced", "paid", "2026-11-28T11:30:00Z")],
   },
 ]

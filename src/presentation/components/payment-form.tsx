@@ -13,7 +13,7 @@ export function PaymentForm({ action, label, buttonLabel, defaultAmount, id }: {
     <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/75" htmlFor={id}>{label}</label>
     <input id={id} name="amount" required inputMode="decimal" defaultValue={defaultAmount} className={input} />
     <label className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-white/75" htmlFor={`${id}-note`}>Payment reference (optional)</label>
-    <input id={`${id}-note`} name="note" maxLength={200} placeholder="GCash / Maya / bank ref no." className={input} />
+    <input id={`${id}-note`} name="note" maxLength={200} placeholder="e.g. 1009 482 715 360" className={input} />
     <FormAlert id={alertId} message={fieldError ?? state?.error} inverse />
     <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal transition enabled:hover:brightness-110 disabled:opacity-60">{pending ? "Saving…" : buttonLabel}</button>
   </form>
