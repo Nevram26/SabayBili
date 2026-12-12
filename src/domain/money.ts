@@ -1,6 +1,9 @@
 import type { Ledger } from "./order"
 
 export const DP_STEP_CENTAVOS = 100 // ₱1
+/** ₱10,000,000: far below the Postgres Int32 limit on every centavo column. */
+export const MAX_CENTAVOS = 1_000_000_000
+export const MAX_RATE_MICROS = 100_000_000 // ₱100 per yen
 
 /** "0.385" -> 385000 (rate in millionths). Never uses floats. */
 export function parseRate(input: string): number {
@@ -8,6 +11,7 @@ export function parseRate(input: string): number {
   if (!match) throw new Error("Enter a rate with up to 6 decimal places")
   const micros = Number(match[1]) * 1_000_000 + Number((match[2] ?? "").padEnd(6, "0"))
   if (!Number.isSafeInteger(micros) || micros <= 0) throw new Error("Rate must be greater than zero")
+  if (micros > MAX_RATE_MICROS) throw new Error("Rate can be at most ₱100 per yen")
   return micros
 }
 
@@ -16,7 +20,8 @@ export function parsePeso(input: string): number {
   const match = /^₱?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(input.trim())
   if (!match) throw new Error("Enter an amount in pesos, like 8000 or 8,000.50")
   const centavos = Number(match[1].replaceAll(",", "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"))
-  if (!Number.isSafeInteger(centavos)) throw new Error("Amount is too large")
+  if (!Number.isSafeInteger(centavos)) throw new Error("Amount can be at most ₱10,000,000")
+  if (centavos > MAX_CENTAVOS) throw new Error("Amount can be at most ₱10,000,000")
   return centavos
 }
 

@@ -1,5 +1,5 @@
 import type { Ledger, OrderStatus } from "./order"
-import { balance, refundOwed } from "./money"
+import { MAX_CENTAVOS, balance, refundOwed } from "./money"
 
 export type OrderAction =
   | { type: "record_dp"; amountCentavos: number }
@@ -34,6 +34,7 @@ function repriced(order: Ledger, finalCentavos: number | null, feeCentavos: numb
   if (finalCentavos === null || feeCentavos === null || !positiveInt(finalCentavos) || !Number.isInteger(feeCentavos) || feeCentavos < 0) {
     return fail("Final price must be positive and fee must be zero or more")
   }
+  if (finalCentavos + feeCentavos > MAX_CENTAVOS) return fail("That price is too large. Check the yen amount and rate.")
   const due = balance({ ...order, finalCentavos, feeCentavos })
   return ok(due !== null && due <= 0 ? "paid" : "priced")
 }

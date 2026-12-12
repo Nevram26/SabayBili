@@ -24,6 +24,9 @@ describe("transition", () => {
     expect(transition(o({}), bought({ receiptPath: "" })).ok).toBe(false)
     expect(transition(o({}), bought({ yenAmount: 0 })).ok).toBe(false)
   })
+  it("set_rate refuses a price past the cap", () => {
+    expect(transition(o({ status: "bought" }), { type: "set_rate", finalCentavos: 1_000_000_000, feeCentavos: 1 }).ok).toBe(false)
+  })
   it("mark_sold_out", () => {
     expect(status(transition(o({ status: "dp_paid" }), { type: "mark_sold_out" }))).toBe("sold_out")
     expect(transition(o({ status: "bought" }), { type: "mark_sold_out" }).ok).toBe(false)

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
-import { dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
+import { MAX_CENTAVOS, dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
 import type { Batch, Order } from "@/domain/order"
 import { transition, type OrderAction } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
@@ -39,7 +39,7 @@ export const addOrderInput = z
   .object({
     item: z.string("Enter the item.").trim().min(1, "Enter the item.").max(120, "Item is too long (120 max)."),
     link: optional(z.string().trim().max(2000, "Link is too long.").refine((u) => /^https?:\/\//i.test(u) && URL.canParse(u), "Link must start with http:// or https://")),
-    estimate: pesos.refine((c) => c > 0, "Estimate must be more than zero.").refine((c) => c <= 1_000_000_000, "Estimate can be at most ₱10,000,000."),
+    estimate: pesos.refine((c) => c > 0, "Estimate must be more than zero.").refine((c) => c <= MAX_CENTAVOS, "Estimate can be at most ₱10,000,000."),
     buyerId: optional(z.string().min(1)),
     buyerName: optional(z.string().trim().min(1, "Enter the buyer's name.").max(80, "Buyer name is too long (80 max).")),
     buyerContact: optional(z.string().trim().max(120, "Contact is too long (120 max).")),
