@@ -20,8 +20,8 @@ const _jetbrainsMono = JetBrains_Mono({
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "SabayBili — Money clear. Handover easy.",
-  description: "Track pasabuy batches, buyer orders, Japan receipts, exchange rates, payments, and handovers in one place.",
+  title: "SabayBili — Sabay sa bili. Klaro sa bayaran.",
+  description: "Track down payments, Japan receipts, rates and balances for every pasabuy order, and share a private link so buyers see what they owe.",
   keywords: ["pasabuy", "order tracker", "buyer payments", "Japan shopping"],
 }
 
