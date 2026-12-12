@@ -11,7 +11,8 @@ Japan receipt, and a balance both sides can see.
 
 ## Try the journey
 
-On the live site, sign in to the demo organizer account (credentials are shared with reviewers privately), or
+On the live site, sign in as the demo organizer: **`reviewer@sabaybili.demo`** / **`sabaybili-demo-2026`** (shared demo
+account; the owner re-seeds it with `npm run db:seed`, so feel free to click everything). Or
 sign up and load the demo into your own account (see step 6 below). The seeded **Tokyo, Dec** batch starts at the
 guide's worked examples: Spent with no DP **₱954.80**, To collect **₱7,490.10**, Refunds owed **₱750.00**.
 
