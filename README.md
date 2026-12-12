@@ -12,6 +12,10 @@
   <a href="https://sabaybili.vercel.app/b/mK4v9Qx2LpT7wZ1nB6cYdR3sHfJ8uAeG0iOtV5XlNqM">See a buyer's view</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/walkthrough.gif" alt="Walkthrough: sign in, the dashboard, a batch, an order, and the buyer's private view" width="880">
+</p>
+
 ---
 
 ## Why SabayBili
@@ -47,6 +51,16 @@ SabayBili keeps that record for you and lets each buyer see their part of it.
 - Every payment and status change is kept as a history; nothing is silently overwritten.
 - Double taps and two open tabs can't record the same payment twice.
 - Receipt photos are private and only shown through short-lived links.
+
+## Screenshots
+
+| Your dashboard | An order, from receipt to balance |
+| --- | --- |
+| <img src="docs/assets/screens/dashboard.png" alt="Dashboard with Spent with no DP, To collect and Refunds owed"> | <img src="docs/assets/screens/order.png" alt="Order page with the Japan receipt, rate and settlement card"> |
+
+| What a buyer sees (phone) | A batch on your phone |
+| --- | --- |
+| <img src="docs/assets/screens/buyer-phone.png" alt="Buyer's private link on a phone" width="320"> | <img src="docs/assets/screens/batch-phone.png" alt="Batch page on a phone" width="320"> |
 
 ## Try it
 
