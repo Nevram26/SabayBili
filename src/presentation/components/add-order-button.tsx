@@ -29,7 +29,7 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
   const [fieldError, checkRef, alertId] = useFieldCheck()
   const hint = dpHint(estimate, dpPercent)
   return <>
-    <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Add order</button>
+    <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Add order</button>
     {open && <Modal labelledBy="new-order-title" onClose={() => setOpen(false)}><form ref={checkRef} onSubmit={onSubmit} className="p-6">
       <ModalHeader id="new-order-title" eyebrow="New order" title="Add an order" onClose={() => setOpen(false)} />
       <label className="mt-6 block text-sm font-semibold" htmlFor="order-buyer">Buyer</label>

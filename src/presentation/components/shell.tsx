@@ -36,12 +36,11 @@ export function Shell({ account, title, eyebrow, batches, activeBatchId, overvie
       </aside>
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between border-b border-border bg-background/90 px-5 backdrop-blur-md md:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/batches" aria-label="SabayBili overview" className="lg:hidden"><LogoMark className="size-9" /></Link>
+          <div className="flex min-w-0 items-center gap-3">
             <MobileNav links={mobileLinks} email={account.email} signOut={account.signOut} />
-            <div><p className="font-mono text-[10px] uppercase tracking-[0.17em] text-muted-foreground">{eyebrow}</p><h1 className="mt-0.5 text-lg font-extrabold tracking-tight md:text-xl">{title}</h1></div>
+            <div className="min-w-0"><p className="hidden font-mono text-[10px] uppercase tracking-[0.17em] text-muted-foreground sm:block">{eyebrow}</p><h1 className="mt-0.5 truncate text-lg font-extrabold tracking-tight md:text-xl">{title}</h1></div>
           </div>
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex shrink-0 items-center gap-2 md:gap-3">
             {action}
           </div>
         </header>
