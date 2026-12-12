@@ -8,7 +8,7 @@ export function SectionLabel({ children, inverse = false }: { children: ReactNod
 }
 
 export function Status({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "lime" | "alert" }) {
-  const cls = tone === "lime" ? "bg-lime text-charcoal" : tone === "alert" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+  const cls = tone === "lime" ? "bg-lime text-charcoal" : tone === "alert" ? "bg-destructive/10 text-red-800" : "bg-muted text-muted-foreground"
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide ${cls}`}>{children}</span>
 }
 
