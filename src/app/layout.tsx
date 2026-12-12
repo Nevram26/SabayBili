@@ -1,7 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Inter, JetBrains_Mono } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
+import { AppAnalytics } from "@/presentation/components/analytics"
 import { LenisProvider } from "@/presentation/providers/lenis-provider"
 import ClickSpark from "@/presentation/providers/click-spark"
 import "./globals.css"
@@ -47,7 +47,7 @@ export default function RootLayout({
         >
           <LenisProvider>{children}</LenisProvider>
         </ClickSpark>
-        <Analytics />
+        <AppAnalytics />
       </body>
     </html>
   )
