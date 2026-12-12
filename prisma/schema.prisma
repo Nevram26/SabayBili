@@ -88,7 +88,8 @@ model Payment {
   order          Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   kind           PaymentKind
   amountCentavos Int
-  note           String?
+  method         String? // bank or e-wallet label, validated in the app
+  note           String? // reference number
   createdAt      DateTime    @default(now())
 
   @@index([orderId])

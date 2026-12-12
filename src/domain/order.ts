@@ -23,12 +23,21 @@ export type Buyer = {
   viewToken: string
 }
 
+/** Where the money moved through, grouped for the dropdown. Stored as the label. */
+export const PAYMENT_METHODS = {
+  "E-wallet": ["GCash", "Maya", "GoTyme", "ShopeePay"],
+  Bank: ["BPI", "BDO", "UnionBank", "Metrobank", "Security Bank", "Landbank", "RCBC", "PNB"],
+  Other: ["Cash"],
+} as const
+export const ALL_PAYMENT_METHODS: readonly string[] = Object.values(PAYMENT_METHODS).flat()
+
 export type Payment = {
   id: string
   orderId: string
   kind: PaymentKind
   amountCentavos: number // always positive; kind decides the sign
-  note: string | null
+  method: string | null // one of ALL_PAYMENT_METHODS
+  note: string | null // the reference number
   createdAt: Date
 }
 

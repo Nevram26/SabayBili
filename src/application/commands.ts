@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { MAX_CENTAVOS, dpDue, finalCentavos, parsePeso, parseRate, pasabuyFee } from "@/domain/money"
-import type { Batch, Order } from "@/domain/order"
+import { ALL_PAYMENT_METHODS, type Batch, type Order } from "@/domain/order"
 import { transition, type OrderAction } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
 import { checkReceiptFile, parseJapanTime, receiptPath, type ReceiptStorage } from "./receipts"
@@ -62,6 +62,7 @@ export async function addOrder(repo: PasabuyRepository, ownerId: string, batchId
 
 export const recordDpInput = z.object({
   amount: pesos,
+  method: optional(z.string().refine((m) => ALL_PAYMENT_METHODS.includes(m), "Pick a bank or e-wallet from the list.")),
   note: optional(z.string().trim().max(200, "Note is too long (200 max).")),
 })
 
@@ -72,11 +73,11 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
-  const { amount, note } = parsed.data
+  const { amount, method, note } = parsed.data
   const result = transition(order, { type: "record_dp", amountCentavos: amount })
   if (!result.ok) return result
   try {
-    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, note: note ?? null } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: "DP received", payment: { kind: "dp", amountCentavos: amount, method: method ?? null, note: note ?? null } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." } // stale write (e.g. double submit)
   }
@@ -174,12 +175,12 @@ async function recordPayment(repo: PasabuyRepository, ownerId: string, orderId: 
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
   if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
-  const { amount, note } = parsed.data
+  const { amount, method, note } = parsed.data
   const p = PAYMENT[kind]
   const result = transition(order, { type: p.action, amountCentavos: amount })
   if (!result.ok) return result
   try {
-    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: result.status === p.doneStatus ? p.doneNote : p.note, payment: { kind, amountCentavos: amount, note: note ?? null } })
+    await repo.saveTransition({ orderId, from: order.status, version: order.version, to: result.status, note: result.status === p.doneStatus ? p.doneNote : p.note, payment: { kind, amountCentavos: amount, method: method ?? null, note: note ?? null } })
   } catch {
     return { ok: false, error: "This order just changed. Refresh and try again." }
   }

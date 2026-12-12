@@ -88,10 +88,11 @@ describe("recordDp", () => {
 
   it("moves requested to dp_paid with a payment and an event, once", async () => {
     const id = await newOrder("A")
-    expect(await recordDp(repo, "A", id, { amount: "2,000", note: "GCash 1234", status: "paid" })).toEqual({ ok: true })
+    expect(await recordDp(repo, "A", id, { amount: "2,000", method: "Venmo", note: "1234" })).toEqual({ ok: false, error: "Pick a bank or e-wallet from the list." })
+    expect(await recordDp(repo, "A", id, { amount: "2,000", method: "GCash", note: "1009 482 715 360", status: "paid" })).toEqual({ ok: true })
     const order = (await repo.getOrder(id))!
     expect(order.status).toBe("dp_paid")
-    expect(order.payments).toMatchObject([{ kind: "dp", amountCentavos: 200000, note: "GCash 1234" }])
+    expect(order.payments).toMatchObject([{ kind: "dp", amountCentavos: 200000, method: "GCash", note: "1009 482 715 360" }])
     expect(order.events.map((e) => e.toStatus)).toEqual(["requested", "dp_paid"])
     expect((await recordDp(repo, "A", id, { amount: "2000" })).ok).toBe(false)
     expect((await repo.getOrder(id))!.payments).toHaveLength(1)
@@ -108,7 +109,7 @@ describe("recordDp", () => {
   it("a stale write fails instead of double-recording", async () => {
     const id = await newOrder("A")
     await recordDp(repo, "A", id, { amount: "100" })
-    await expect(repo.saveTransition({ orderId: id, from: "requested", version: 0, to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, note: null } })).rejects.toThrow()
+    await expect(repo.saveTransition({ orderId: id, from: "requested", version: 0, to: "dp_paid", note: null, payment: { kind: "dp", amountCentavos: 100, method: null, note: null } })).rejects.toThrow()
     expect((await repo.getOrder(id))!.payments).toHaveLength(1)
   })
 
