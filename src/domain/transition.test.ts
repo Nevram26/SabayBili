@@ -64,6 +64,14 @@ describe("transition", () => {
     expect(status(transition(paid, { type: "hand_over" }))).toBe("handed_over")
     expect(transition({ ...paid, payments: [dp(50)] }, { type: "hand_over" }).ok).toBe(false)
   })
+  it("overpaid: refund first, then hand over", () => {
+    const over = o({ status: "paid", finalCentavos: 50000, feeCentavos: 15000, payments: [dp(80000)] })
+    expect(allowedActions(over)).toEqual(["record_refund"])
+    expect(transition(over, { type: "hand_over" }).ok).toBe(false)
+    const refunded = { ...over, payments: [...over.payments, { kind: "refund" as const, amountCentavos: 15000 }] }
+    expect(allowedActions(refunded)).toEqual(["hand_over"])
+    expect(status(transition(refunded, { type: "hand_over" }))).toBe("handed_over")
+  })
   it("allowedActions", () => {
     expect(allowedActions(o({}))).toEqual(["record_dp", "mark_bought", "mark_sold_out"])
     expect(allowedActions(o({ status: "bought" }))).toEqual(["set_rate", "edit_receipt"])

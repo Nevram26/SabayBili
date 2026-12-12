@@ -91,7 +91,7 @@ describe("recordRefund", () => {
     const before = await get(id)
     expect(before.status).toBe("paid")
     expect(refundOwed(before)).toBe(146500)
-    expect(allowedActions(before)).toEqual(["record_refund", "hand_over"])
+    expect(allowedActions(before)).toEqual(["record_refund"])
     expect(await recordRefund(repo, "A", id, { amount: "1,465" })).toEqual({ ok: true })
     const order = await get(id)
     expect(order.status).toBe("paid")

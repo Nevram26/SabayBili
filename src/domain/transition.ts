@@ -74,7 +74,7 @@ export function transition(order: Ledger, action: OrderAction): TransitionResult
       return ok(action.amountCentavos === owed ? "refunded" : "sold_out")
     }
     case "hand_over":
-      return (balance(order) ?? 1) > 0 ? fail("The order must be fully settled before handover") : ok("handed_over")
+      return balance(order) === 0 ? ok("handed_over") : fail(refundOwed(order) > 0 ? "Record the refund owed to the buyer before handing over" : "The order must be fully settled before handover")
   }
 }
 
@@ -82,7 +82,7 @@ export function allowedActions(order: Ledger): ActionType[] {
   return (Object.keys(FROM) as ActionType[]).filter((type) => {
     if (!FROM[type].includes(order.status)) return false
     if (type === "edit_receipt") return !hasBalancePayment(order)
-    if (type === "hand_over") return (balance(order) ?? 1) <= 0
+    if (type === "hand_over") return balance(order) === 0
     if (type === "record_refund") return refundOwed(order) > 0
     return true
   })
