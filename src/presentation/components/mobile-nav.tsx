@@ -4,10 +4,13 @@ import Link from "next/link"
 import { useState } from "react"
 import { Menu } from "lucide-react"
 
-export function MobileNav({ links }: { links: { label: string; href: string }[] }) {
+export function MobileNav({ links, email, signOut }: { links: { label: string; href: string }[]; email: string; signOut: () => Promise<void> }) {
   const [open, setOpen] = useState(false)
   return <>
     <button className="grid size-9 place-items-center rounded-lg border border-border lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}><Menu size={18} /></button>
-    {open && <nav className="fixed inset-x-0 top-[76px] z-30 flex flex-wrap gap-2 border-b border-border bg-card px-5 py-3 lg:hidden">{links.map((l) => <Link onClick={() => setOpen(false)} key={l.href} href={l.href} className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">{l.label}</Link>)}</nav>}
+    {open && <nav aria-label="Mobile menu" className="fixed inset-x-0 top-[76px] z-30 border-b border-border bg-card px-5 py-3 lg:hidden">
+      <div className="flex flex-wrap gap-2">{links.map((l) => <Link onClick={() => setOpen(false)} key={l.href} href={l.href} className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">{l.label}</Link>)}</div>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3"><span title={email} className="min-w-0 truncate text-sm text-muted-foreground">{email}</span><form action={signOut}><button className="h-10 shrink-0 rounded-lg border border-border px-4 text-sm font-semibold">Sign out</button></form></div>
+    </nav>}
   </>
 }
