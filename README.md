@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/walkthrough.gif" alt="Walkthrough: sign in, check the dashboard, open an order, record a GCash balance payment, and see the buyer's view update to settled" width="800"><br>
-  <sub>Sign in → dashboard → record a balance payment → the buyer sees it settled. <a href="docs/assets/walkthrough.mp4">Watch in full quality</a></sub>
+  <img src="docs/assets/walkthrough.gif" alt="Walkthrough: the dashboard, recording a GCash balance payment until the balance is zero, and the buyer seeing it on their private page" width="720"><br>
+  <sub>Record a payment → the balance hits ₱0 → the buyer sees it. <a href="docs/assets/walkthrough.mp4">Full walkthrough (48 s)</a></sub>
 </p>
 
 ---
