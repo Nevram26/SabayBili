@@ -1,12 +1,12 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useState } from "react"
 import { Plus } from "lucide-react"
 import { dpDue, parsePeso } from "@/domain/money"
 import { formatPeso } from "../format"
 import type { CreateBatchAction as AddOrderAction } from "./create-batch-button"
 import { Modal, ModalHeader } from "./modal"
-import { FormAlert, useFieldCheck } from "./form-feedback"
+import { FormAlert, useFieldCheck, useKeepOnError } from "./form-feedback"
 
 const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring aria-[invalid=true]:border-red-500"
 const NEW = "__new__"
@@ -25,12 +25,12 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
   const [open, setOpen] = useState(false)
   const [buyer, setBuyer] = useState(buyers[0]?.id ?? NEW)
   const [estimate, setEstimate] = useState("")
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [state, onSubmit, pending] = useKeepOnError(action)
   const [fieldError, checkRef, alertId] = useFieldCheck()
   const hint = dpHint(estimate, dpPercent)
   return <>
     <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Add order</button>
-    {open && <Modal labelledBy="new-order-title" onClose={() => setOpen(false)}><form ref={checkRef} action={formAction} className="p-6">
+    {open && <Modal labelledBy="new-order-title" onClose={() => setOpen(false)}><form ref={checkRef} onSubmit={onSubmit} className="p-6">
       <ModalHeader id="new-order-title" eyebrow="New order" title="Add an order" onClose={() => setOpen(false)} />
       <label className="mt-6 block text-sm font-semibold" htmlFor="order-buyer">Buyer</label>
       <select id="order-buyer" value={buyer} onChange={(e) => setBuyer(e.target.value)} className={input}>{buyers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value={NEW}>New buyer…</option></select>

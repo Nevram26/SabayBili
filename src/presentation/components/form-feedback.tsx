@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useRef, useState } from "react"
+import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { CircleAlert } from "lucide-react"
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
@@ -77,6 +77,26 @@ export function useFieldCheck() {
     }
   }, [])
   return [error, ref, alertId] as const
+}
+
+/**
+ * useActionState for a form whose values must survive a server error. React 19 resets uncontrolled fields after
+ * every `<form action>`, error or not; submitting through onSubmit + startTransition skips that reset
+ * (react.dev/reference/react-dom/components/form), so a success resets by hand. Put `onSubmit` on the <form>, not `action`.
+ */
+export function useKeepOnError(action: (prev: { error?: string } | undefined, formData: FormData) => Promise<{ error?: string }>) {
+  const [state, formAction, pending] = useActionState(action, undefined)
+  const form = useRef<HTMLFormElement | null>(null)
+  useEffect(() => {
+    if (state && !state.error) form.current?.reset()
+  }, [state])
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    form.current = e.currentTarget
+    const data = new FormData(e.currentTarget)
+    startTransition(() => formAction(data))
+  }
+  return [state, onSubmit, pending] as const
 }
 
 /** The one error style: client checks and server replies look the same. `inverse` is for the dark settlement card. */

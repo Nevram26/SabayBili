@@ -1,18 +1,18 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import type { CreateBatchAction as MarkBoughtAction } from "./create-batch-button"
-import { FormAlert, useFieldCheck } from "./form-feedback"
+import { FormAlert, useFieldCheck, useKeepOnError } from "./form-feedback"
 
 const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime aria-[invalid=true]:border-red-500"
 const label = "font-mono text-[10px] uppercase tracking-[0.16em] text-white/75"
 
 export function MarkBoughtForm({ action, atRisk }: { action: MarkBoughtAction; atRisk: boolean }) {
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [state, onSubmit, pending] = useKeepOnError(action)
   const [fieldError, checkRef, alertId] = useFieldCheck()
   const [at, setAt] = useState("") // set after mount so server and client markup match
   useEffect(() => setAt(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16)), [])
-  return <form ref={checkRef} action={formAction} className="flex flex-col gap-2">
+  return <form ref={checkRef} onSubmit={onSubmit} className="flex flex-col gap-2">
     {atRisk && <p className="text-xs font-semibold text-amber-300">No DP yet — this purchase is at risk.</p>}
     <label className={label} htmlFor="receipt-yen">Receipt total</label>
     <div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/60">¥</span><input id="receipt-yen" name="yen" required inputMode="numeric" placeholder="19,800" className={`${input} pl-7`} /></div>

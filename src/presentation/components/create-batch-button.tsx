@@ -1,9 +1,9 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Modal, ModalHeader } from "./modal"
-import { FormAlert, useFieldCheck } from "./form-feedback"
+import { FormAlert, useFieldCheck, useKeepOnError } from "./form-feedback"
 
 export type CreateBatchAction = (prev: { error?: string } | undefined, formData: FormData) => Promise<{ error?: string }>
 
@@ -11,11 +11,11 @@ const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 tex
 
 export function CreateBatchButton({ action }: { action: CreateBatchAction }) {
   const [open, setOpen] = useState(false)
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [state, onSubmit, pending] = useKeepOnError(action)
   const [fieldError, checkRef, alertId] = useFieldCheck()
   return <>
     <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Create batch</button>
-    {open && <Modal labelledBy="new-batch-title" onClose={() => setOpen(false)}><form ref={checkRef} action={formAction} className="p-6">
+    {open && <Modal labelledBy="new-batch-title" onClose={() => setOpen(false)}><form ref={checkRef} onSubmit={onSubmit} className="p-6">
       <ModalHeader id="new-batch-title" eyebrow="New batch" title="Start a batch" onClose={() => setOpen(false)} />
       <label className="mt-6 block text-sm font-semibold" htmlFor="batch-name">Batch name</label>
       <input id="batch-name" name="name" required maxLength={80} data-autofocus placeholder="e.g. Tokyo, Dec" className={input} />
