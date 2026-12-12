@@ -32,7 +32,7 @@ const fail = (error: string): TransitionResult => ({ ok: false, error })
 /** New price and fee for a bought order: paid if what is already paid covers it, priced otherwise. */
 function repriced(order: Ledger, finalCentavos: number | null, feeCentavos: number | null): TransitionResult {
   if (finalCentavos === null || feeCentavos === null || !positiveInt(finalCentavos) || !Number.isInteger(feeCentavos) || feeCentavos < 0) {
-    return fail("Final price must be positive and fee must be zero or more")
+    return fail("Final price must be positive and fee must be zero or more.")
   }
   if (finalCentavos + feeCentavos > MAX_CENTAVOS) return fail("That price is too large. Check the yen amount and rate.")
   const due = balance({ ...order, finalCentavos, feeCentavos })
@@ -41,41 +41,41 @@ function repriced(order: Ledger, finalCentavos: number | null, feeCentavos: numb
 
 export function transition(order: Ledger, action: OrderAction): TransitionResult {
   if (!FROM[action.type].includes(order.status)) {
-    return fail(`Cannot ${action.type.replaceAll("_", " ")} while order is ${order.status.replaceAll("_", " ")}`)
+    return fail("This order has moved on. Refresh the page to see what's next.")
   }
   switch (action.type) {
     case "record_dp":
-      return positiveInt(action.amountCentavos) ? ok("dp_paid") : fail("Amount must be a positive whole number of centavos")
+      return positiveInt(action.amountCentavos) ? ok("dp_paid") : fail("Amount must be a positive whole number of centavos.")
     case "mark_bought":
-      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number")
-      if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future")
-      if (!action.receiptPath.trim()) return fail("A receipt is required")
+      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number.")
+      if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future.")
+      if (!action.receiptPath.trim()) return fail("A receipt is required.")
       return ok("bought")
     case "set_rate":
       return repriced(order, action.finalCentavos, action.feeCentavos)
     case "mark_sold_out":
       return ok("sold_out")
     case "record_balance": {
-      if (!positiveInt(action.amountCentavos)) return fail("Amount must be a positive whole number of centavos")
+      if (!positiveInt(action.amountCentavos)) return fail("Amount must be a positive whole number of centavos.")
       const due = balance(order)
-      if (due === null) return fail("Price is still pending")
+      if (due === null) return fail("Price is still pending.")
       return ok(due - action.amountCentavos <= 0 ? "paid" : "priced")
     }
     case "edit_receipt":
-      if (hasBalancePayment(order)) return fail("Receipt is locked once a balance payment is recorded")
-      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number")
-      if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future")
+      if (hasBalancePayment(order)) return fail("Receipt is locked once a balance payment is recorded.")
+      if (!positiveInt(action.yenAmount)) return fail("Yen amount must be a positive whole number.")
+      if (action.receiptAt > action.now) return fail("Receipt date cannot be in the future.")
       return order.status === "bought" ? ok("bought") : repriced(order, action.finalCentavos, action.feeCentavos)
     case "record_refund": {
-      if (!positiveInt(action.amountCentavos)) return fail("Amount must be a positive whole number of centavos")
+      if (!positiveInt(action.amountCentavos)) return fail("Amount must be a positive whole number of centavos.")
       const owed = refundOwed(order)
-      if (action.amountCentavos > owed) return fail("Refund cannot exceed the amount owed to the buyer")
+      if (action.amountCentavos > owed) return fail("Refund cannot exceed the amount owed to the buyer.")
       // paid stays paid (not "refunded") so a refunded overpayment can still be handed over.
       if (order.status === "paid") return ok("paid")
       return ok(action.amountCentavos === owed ? "refunded" : "sold_out")
     }
     case "hand_over":
-      return balance(order) === 0 ? ok("handed_over") : fail(refundOwed(order) > 0 ? "Record the refund owed to the buyer before handing over" : "The order must be fully settled before handover")
+      return balance(order) === 0 ? ok("handed_over") : fail(refundOwed(order) > 0 ? "Record the refund owed to the buyer before handing over." : "The order must be fully settled before handover.")
   }
 }
 

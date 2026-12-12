@@ -6,13 +6,14 @@ import { transition, type OrderAction } from "@/domain/transition"
 import type { PasabuyRepository } from "./ports"
 import { checkReceiptFile, parseJapanTime, receiptPath, type ReceiptStorage } from "./receipts"
 
-const pct = (fallback: number) => z.coerce.number("Enter a whole number.").int("Enter a whole number.").min(0).max(100, "Must be 0 to 100.").default(fallback)
+const pct = (label: string, fallback: number) =>
+  z.coerce.number(`${label} must be a whole number.`).int(`${label} must be a whole number.`).min(0, `${label} must be 0 to 100%.`).max(100, `${label} must be 0 to 100%.`).default(fallback)
 
 export const createBatchInput = z.object({
   name: z.string().trim().min(1, "Give the batch a name.").max(80, "Name is too long (80 max)."),
-  dpPercent: pct(25),
-  feePercent: pct(10),
-  feeMinPesos: z.coerce.number("Enter a whole number.").int("Enter a whole number.").min(0, "Must be 0 or more.").max(100000, "Too large.").default(150),
+  dpPercent: pct("Down payment", 25),
+  feePercent: pct("Service fee", 10),
+  feeMinPesos: z.coerce.number("Minimum fee must be a whole number of pesos.").int("Minimum fee must be a whole number of pesos.").min(0, "Minimum fee can't be negative.").max(100000, "Minimum fee can be at most ₱100,000.").default(150),
 })
 
 /** ownerId always comes from the verified session, never from `raw`. */
@@ -38,7 +39,7 @@ const pesos = z.string("Enter an amount.").transform((s, ctx) => {
 export const addOrderInput = z
   .object({
     item: z.string("Enter the item.").trim().min(1, "Enter the item.").max(120, "Item is too long (120 max)."),
-    link: optional(z.string().trim().max(2000, "Link is too long.").refine((u) => /^https?:\/\//i.test(u) && URL.canParse(u), "Link must start with http:// or https://")),
+    link: optional(z.string().trim().max(2000, "Link is too long.").refine((u) => /^https?:\/\//i.test(u) && URL.canParse(u), "Link must be a web address starting with http or https.")),
     estimate: pesos.refine((c) => c > 0, "Estimate must be more than zero.").refine((c) => c <= MAX_CENTAVOS, "Estimate can be at most ₱10,000,000."),
     buyerId: optional(z.string().min(1)),
     buyerName: optional(z.string().trim().min(1, "Enter the buyer's name.").max(80, "Buyer name is too long (80 max).")),
@@ -51,9 +52,9 @@ export async function addOrder(repo: PasabuyRepository, ownerId: string, batchId
   const parsed = addOrderInput.safeParse(raw)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const batch = await repo.getBatch(batchId)
-  if (!batch || batch.ownerId !== ownerId) return { ok: false, error: "Batch not found" }
+  if (!batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that batch. Refresh the page." }
   const { item, link, estimate, buyerId, buyerName, buyerContact } = parsed.data
-  if (buyerId !== undefined && (await repo.getBuyer(buyerId))?.batchId !== batchId) return { ok: false, error: "Buyer not found" }
+  if (buyerId !== undefined && (await repo.getBuyer(buyerId))?.batchId !== batchId) return { ok: false, error: "We couldn't find that buyer. Refresh the page." }
   const buyer = buyerId !== undefined ? { id: buyerId } : { name: buyerName!, contact: buyerContact ?? null, viewToken: randomBytes(32).toString("base64url") }
   const order = await repo.createOrder({ batchId, item, link: link ?? null, estimateCentavos: estimate, dpDueCentavos: dpDue(estimate, batch.dpPercent), buyer })
   return { ok: true, order }
@@ -70,7 +71,7 @@ export async function recordDp(repo: PasabuyRepository, ownerId: string, orderId
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const { amount, note } = parsed.data
   const result = transition(order, { type: "record_dp", amountCentavos: amount })
   if (!result.ok) return result
@@ -92,12 +93,12 @@ const yen = z
 
 export const markBoughtInput = z.object({
   yen,
-  receiptAt: z.string("Enter the receipt date and time").transform((s, ctx) => {
+  receiptAt: z.string("Enter the receipt date and time.").transform((s, ctx) => {
     const at = parseJapanTime(s.trim())
-    if (!at) ctx.addIssue({ code: "custom", message: "Enter the receipt date and time" })
+    if (!at) ctx.addIssue({ code: "custom", message: "Enter the receipt date and time." })
     return at ?? z.NEVER
   }),
-  receipt: z.instanceof(File, { error: "Choose a receipt photo" }).superRefine(async (f, ctx) => {
+  receipt: z.instanceof(File, { error: "Choose a receipt photo." }).superRefine(async (f, ctx) => {
     const error = await checkReceiptFile(f)
     if (error) ctx.addIssue({ code: "custom", message: error })
   }),
@@ -109,7 +110,7 @@ export async function markBought(repo: PasabuyRepository, storage: ReceiptStorag
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const { yen: yenAmount, receiptAt, receipt } = parsed.data
   const path = receiptPath(ownerId, orderId, receipt)
   const result = transition(order, { type: "mark_bought", yenAmount, receiptAt, receiptPath: path, now })
@@ -146,8 +147,8 @@ export async function setRate(repo: PasabuyRepository, ownerId: string, orderId:
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
-  if (order.yenAmount == null) return { ok: false, error: "Mark the order bought before setting the rate" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
+  if (order.yenAmount == null) return { ok: false, error: "Mark the order bought before setting the rate." }
   const { rate: rateMicros, source } = parsed.data
   const final = finalCentavos(order.yenAmount, rateMicros)
   const fee = pasabuyFee(final, batch.feePercent, batch.feeMinCentavos)
@@ -172,7 +173,7 @@ async function recordPayment(repo: PasabuyRepository, ownerId: string, orderId: 
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const { amount, note } = parsed.data
   const p = PAYMENT[kind]
   const result = transition(order, { type: p.action, amountCentavos: amount })
@@ -192,7 +193,7 @@ export const recordRefund = (repo: PasabuyRepository, ownerId: string, orderId: 
 async function simpleAction(repo: PasabuyRepository, ownerId: string, orderId: string, action: OrderAction, note: (o: Order) => string): Promise<{ ok: true } | { ok: false; error: string }> {
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const result = transition(order, action)
   if (!result.ok) return result
   try {
@@ -221,7 +222,7 @@ export async function editReceipt(repo: PasabuyRepository, storage: ReceiptStora
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." }
   const order = await repo.getOrder(orderId)
   const batch = order && (await repo.getBatch(order.batchId))
-  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "Order not found" }
+  if (!order || !batch || batch.ownerId !== ownerId) return { ok: false, error: "We couldn't find that order. Refresh the page." }
   const { yen: yenAmount, receiptAt, receipt, rate, source } = parsed.data
   const priced = order.status === "priced"
   const rateMicros = rate ?? order.rateMicros

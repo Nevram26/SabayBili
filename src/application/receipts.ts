@@ -29,8 +29,8 @@ async function looksLikeImage(file: File): Promise<boolean> {
 
 /** Server-side check of an uploaded file; returns an error message or null. */
 export async function checkReceiptFile(file: File | null): Promise<string | null> {
-  if (!file || file.size === 0) return "Choose a receipt photo"
-  if (file.size > RECEIPT_MAX_BYTES) return "Receipt photo must be 4 MB or smaller"
+  if (!file || file.size === 0) return "Choose a receipt photo."
+  if (file.size > RECEIPT_MAX_BYTES) return "Receipt photo must be 4 MB or smaller."
   if (!RECEIPT_TYPES.includes(file.type)) return NOT_A_PHOTO
   if (!(await looksLikeImage(file))) return NOT_A_PHOTO
   return null
