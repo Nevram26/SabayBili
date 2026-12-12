@@ -7,9 +7,9 @@ export const DESTINATIONS = {
   TW: { label: "Taiwan", currency: "TWD", timeZone: "Asia/Taipei", zone: "Taiwan time" },
   SG: { label: "Singapore", currency: "SGD", timeZone: "Asia/Singapore", zone: "SGT" },
   TH: { label: "Thailand", currency: "THB", timeZone: "Asia/Bangkok", zone: "Thailand time" },
-  "US-W": { label: "US (Pacific)", currency: "USD", timeZone: "America/Los_Angeles", zone: "Pacific time" },
-  "US-E": { label: "US (Eastern)", currency: "USD", timeZone: "America/New_York", zone: "Eastern time" },
-  AU: { label: "Australia (Sydney)", currency: "AUD", timeZone: "Australia/Sydney", zone: "Sydney time" },
+  "US-W": { label: "US West Coast", currency: "USD", timeZone: "America/Los_Angeles", zone: "Pacific time" },
+  "US-E": { label: "US East Coast", currency: "USD", timeZone: "America/New_York", zone: "Eastern time" },
+  AU: { label: "Australia", currency: "AUD", timeZone: "Australia/Sydney", zone: "Sydney time" },
   GB: { label: "United Kingdom", currency: "GBP", timeZone: "Europe/London", zone: "UK time" },
   AE: { label: "UAE", currency: "AED", timeZone: "Asia/Dubai", zone: "UAE time" },
 } as const

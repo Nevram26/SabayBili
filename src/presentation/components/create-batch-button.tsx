@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Plus } from "lucide-react"
 import { DESTINATIONS } from "@/domain/destination"
 import { Modal, ModalHeader } from "./modal"
-import { currencySymbol } from "../format"
 import { FormAlert, useFieldCheck, useKeepOnError } from "./form-feedback"
 
 export type CreateBatchAction = (prev: { error?: string } | undefined, formData: FormData) => Promise<{ error?: string }>
@@ -22,7 +21,7 @@ export function CreateBatchButton({ action }: { action: CreateBatchAction }) {
       <label className="mt-6 block text-sm font-semibold" htmlFor="batch-name">Batch name</label>
       <input id="batch-name" name="name" required maxLength={80} data-autofocus placeholder="e.g. Tokyo, Dec" className={input} />
       <label className="mt-4 block text-sm font-semibold" htmlFor="batch-destination">Destination</label>
-      <select id="batch-destination" name="destination" defaultValue="JP" className={input}>{Object.entries(DESTINATIONS).map(([code, d]) => <option key={code} value={code}>{d.label} ({currencySymbol(d.currency)} {d.currency})</option>)}</select>
+      <select id="batch-destination" name="destination" defaultValue="JP" className={input}>{Object.entries(DESTINATIONS).map(([code, d]) => <option key={code} value={code}>{d.label} · {d.currency}</option>)}</select>
       <div className="mt-4 grid grid-cols-2 gap-4">
         <div><label className="text-sm font-semibold" htmlFor="dp-percent">Down payment</label><div className="relative"><input id="dp-percent" name="dpPercent" defaultValue="25" type="number" min={0} max={100} step={1} required className={`${input} pr-8`} /><span className="absolute right-3 top-[calc(50%+4px)] -translate-y-1/2 text-sm text-muted-foreground">%</span></div><p className="mt-1.5 text-xs text-muted-foreground">% of the estimate, paid up front</p></div>
         <div><label className="text-sm font-semibold" htmlFor="fee-percent">Pasabuy fee</label><div className="relative"><input id="fee-percent" name="feePercent" defaultValue="10" type="number" min={0} max={100} step={1} required className={`${input} pr-8`} /><span className="absolute right-3 top-[calc(50%+4px)] -translate-y-1/2 text-sm text-muted-foreground">%</span></div></div>
