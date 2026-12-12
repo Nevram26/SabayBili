@@ -21,7 +21,7 @@ export function Modal({ onClose, labelledBy, children }: { onClose: () => void; 
     onClose={onClose}
     onClick={(e) => e.target === e.currentTarget && onClose()}
     data-lenis-prevent
-    className="modal m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-charcoal/50"
+    className="modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border border-border bg-background p-0 text-foreground shadow-2xl backdrop:bg-charcoal/50"
   >
     {children}
   </dialog>

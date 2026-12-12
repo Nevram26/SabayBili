@@ -8,7 +8,7 @@ import type { CreateBatchAction as AddOrderAction } from "./create-batch-button"
 import { Modal, ModalHeader } from "./modal"
 import { FormAlert, useFieldCheck } from "./form-feedback"
 
-const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+const input = "mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring aria-[invalid=true]:border-red-500"
 const NEW = "__new__"
 
 /** Preview only; the server recomputes the DP. */
@@ -26,7 +26,7 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
   const [buyer, setBuyer] = useState(buyers[0]?.id ?? NEW)
   const [estimate, setEstimate] = useState("")
   const [state, formAction, pending] = useActionState(action, undefined)
-  const [fieldError, checkRef] = useFieldCheck()
+  const [fieldError, checkRef, alertId] = useFieldCheck()
   const hint = dpHint(estimate, dpPercent)
   return <>
     <button onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-bold text-charcoal transition-transform hover:scale-[1.02] active:scale-[.98]"><Plus size={16} />Add order</button>
@@ -44,7 +44,7 @@ export function AddOrderButton({ action, buyers, dpPercent }: { action: AddOrder
       <label className="mt-4 block text-sm font-semibold" htmlFor="order-estimate">Estimate</label>
       <div className="relative"><span className="absolute left-3 top-5 text-sm text-muted-foreground">₱</span><input id="order-estimate" name="estimate" required inputMode="decimal" placeholder="8,000" value={estimate} onChange={(e) => setEstimate(e.target.value)} className={`${input} pl-8`} /></div>
       {hint && <p className="mt-2 font-mono text-xs text-muted-foreground">{hint}</p>}
-      <FormAlert message={fieldError ?? state?.error} className="mt-4" />
+      <FormAlert id={alertId} message={fieldError ?? state?.error} className="mt-4" />
       <button disabled={pending} className="mt-5 flex h-11 w-full items-center justify-center rounded-full bg-charcoal text-sm font-bold text-white disabled:opacity-60">{pending ? "Saving…" : "Save order"}</button>
     </form></Modal>}
   </>

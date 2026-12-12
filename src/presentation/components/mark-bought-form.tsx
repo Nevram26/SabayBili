@@ -4,12 +4,12 @@ import { useActionState, useEffect, useState } from "react"
 import type { CreateBatchAction as MarkBoughtAction } from "./create-batch-button"
 import { FormAlert, useFieldCheck } from "./form-feedback"
 
-const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime"
+const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime aria-[invalid=true]:border-red-500"
 const label = "font-mono text-[10px] uppercase tracking-[0.16em] text-white/75"
 
 export function MarkBoughtForm({ action, atRisk }: { action: MarkBoughtAction; atRisk: boolean }) {
   const [state, formAction, pending] = useActionState(action, undefined)
-  const [fieldError, checkRef] = useFieldCheck()
+  const [fieldError, checkRef, alertId] = useFieldCheck()
   const [at, setAt] = useState("") // set after mount so server and client markup match
   useEffect(() => setAt(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16)), [])
   return <form ref={checkRef} action={formAction} className="flex flex-col gap-2">
@@ -19,8 +19,8 @@ export function MarkBoughtForm({ action, atRisk }: { action: MarkBoughtAction; a
     <label className={label} htmlFor="receipt-at">Receipt time (Japan)</label>
     <input id="receipt-at" name="receiptAt" type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} className={input} />
     <label className={label} htmlFor="receipt-photo">Receipt photo</label>
-    <input id="receipt-photo" name="receipt" type="file" required accept="image/*" capture="environment" className={`${input} h-auto py-2 file:mr-3 file:rounded-full file:border-0 file:bg-lime file:px-3 file:py-1 file:text-xs file:font-bold file:text-charcoal`} />
-    <FormAlert message={fieldError ?? state?.error} inverse />
+    <input id="receipt-photo" name="receipt" type="file" required accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className={`${input} h-auto py-2 file:mr-3 file:rounded-full file:border-0 file:bg-lime file:px-3 file:py-1 file:text-xs file:font-bold file:text-charcoal`} />
+    <FormAlert id={alertId} message={fieldError ?? state?.error} inverse />
     <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Uploading…" : "Mark bought"}</button>
   </form>
 }

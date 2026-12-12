@@ -6,7 +6,7 @@ import { formatPeso } from "../format"
 import type { CreateBatchAction as SetRateAction } from "./create-batch-button"
 import { FormAlert, useFieldCheck } from "./form-feedback"
 
-const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime"
+const input = "h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-lime aria-[invalid=true]:border-red-500"
 const label = "font-mono text-[10px] uppercase tracking-[0.16em] text-white/75"
 
 /** Preview only; the server recomputes and its value is the one saved. */
@@ -22,7 +22,7 @@ function preview(rate: string, yen: number, feePercent: number, feeMinCentavos: 
 
 export function SetRateForm({ action, yen, feePercent, feeMinCentavos }: { action: SetRateAction; yen: number; feePercent: number; feeMinCentavos: number }) {
   const [state, formAction, pending] = useActionState(action, undefined)
-  const [fieldError, checkRef] = useFieldCheck()
+  const [fieldError, checkRef, alertId] = useFieldCheck()
   const [rate, setRate] = useState("")
   const total = preview(rate, yen, feePercent, feeMinCentavos)
   return <form ref={checkRef} action={formAction} className="flex flex-col gap-2">
@@ -33,7 +33,7 @@ export function SetRateForm({ action, yen, feePercent, feeMinCentavos }: { actio
       <label className="flex items-center gap-2"><input type="radio" name="source" value="card" />Card charge rate</label>
     </fieldset>
     {total && <p className="font-mono text-xs text-lime">{total}</p>}
-    <FormAlert message={fieldError ?? state?.error} inverse />
-    <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Saving…" : "Lock price"}</button>
+    <FormAlert id={alertId} message={fieldError ?? state?.error} inverse />
+    <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-full bg-lime text-sm font-bold text-charcoal disabled:opacity-60">{pending ? "Saving…" : "Set price"}</button>
   </form>
 }
