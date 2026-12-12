@@ -37,6 +37,7 @@ export function Shell({ account, title, eyebrow, batches, activeBatchId, overvie
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between border-b border-border bg-background/90 px-5 backdrop-blur-md md:px-8">
           <div className="flex items-center gap-3">
+            <Link href="/batches" aria-label="SabayBili overview" className="lg:hidden"><LogoMark className="size-9" /></Link>
             <MobileNav links={mobileLinks} email={account.email} signOut={account.signOut} />
             <div><p className="font-mono text-[10px] uppercase tracking-[0.17em] text-muted-foreground">{eyebrow}</p><h1 className="mt-0.5 text-lg font-extrabold tracking-tight md:text-xl">{title}</h1></div>
           </div>
