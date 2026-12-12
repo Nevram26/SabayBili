@@ -9,6 +9,26 @@ Japan receipt, and a balance both sides can see.
 > Live: **https://sabaybili.vercel.app** (Vercel, auto-deploys from `main`). Receipt photos are capped at 4 MB to fit
 > Vercel's 4.5 MB request limit.
 
+## Try the journey
+
+On the live site, sign in to the demo organizer account (credentials are shared with reviewers privately), or
+sign up and load the demo into your own account (see step 6 below). The seeded **Tokyo, Dec** batch starts at the
+guide's worked examples: Spent with no DP **₱954.80**, To collect **₱7,490.10**, Refunds owed **₱750.00**.
+
+1. **Batches** shows the three numbers; *Spent with no DP* is the money you've fronted with no down payment behind it.
+2. **Create batch** (DP %, fee %, minimum fee), open it, **Add order** for a buyer with a peso estimate.
+3. On the order: **Record DP** (pre-filled with the DP due).
+4. **Mark bought** with the Japan receipt total, receipt time (JST) and a photo (≤ 4 MB).
+5. Enter the rate (pesos per yen + source) and **Lock price**. The final price and fee are now fixed to that receipt.
+6. **Record balance payment** until the balance is ₱0, then **Hand over**.
+7. Sold-out path: on another order **Mark sold out**; the DP becomes a refund owed, then **Record refund**.
+8. **Share with buyer**: copy the private link and open it in a private window. No login, only that buyer's items.
+
+Sample buyer links (demo data, read-only):
+[Mika](https://sabaybili.vercel.app/b/mK4v9Qx2LpT7wZ1nB6cYdR3sHfJ8uAeG0iOtV5XlNqM) ·
+[Ari](https://sabaybili.vercel.app/b/aR8w3Nz6KdP1yQ4tUe7XmC2vBhJ5sLfG9iOoV0ZnTqE) ·
+[Noah](https://sabaybili.vercel.app/b/nL2x7Vb4QmR9tYe1KdC6wZp3HsJ8uAfG5iOoN0XlTqM)
+
 ## Run it
 
 ```bash
@@ -60,4 +80,10 @@ Dependencies point inward: `app → presentation / application / infrastructure 
 | Fee | `max(feeMin, round(final × fee%))` — none on sold-out items |
 | Balance | `final + fee − (Σdp + Σbalance − Σrefund)`; negative = refund owed |
 
-Deliberately cut for now: payment integrations, exchange-rate APIs, buyer accounts, notifications.
+## What I cut
+
+- **Payment integrations** (GCash, bank): payments are recorded by hand with an optional note, as organizers do today.
+- **Exchange-rate APIs**: the organizer enters the rate they actually paid and names its source.
+- **Buyer accounts**: buyers get a private, unguessable link instead (no login, `noindex`, token kept out of analytics).
+- **Notifications**: the organizer shares the link in the chat they already use.
+- **Editing/deleting payments**: every payment and status change is an append-only audit trail.
