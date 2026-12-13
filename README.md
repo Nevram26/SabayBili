@@ -119,5 +119,3 @@ npm test
    (safe to re-run).
 
 </details>
-
-Curious how it's put together? See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
