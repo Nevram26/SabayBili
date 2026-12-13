@@ -14,11 +14,13 @@
 
 <p align="center">
   <img src="docs/assets/walkthrough.gif" alt="Recording a GCash balance payment until the balance is zero, then the buyer seeing it settled on their phone" width="800"><br>
-  <sub>Record a payment → the balance hits ₱0 → the buyer sees it on their phone. <a href="docs/assets/sabaybili-ad.mp4"><b>Watch the ad with sound (1080p)</b></a><br>Music: “Background Music” by lnplusmusic via Pixabay</sub>
+  <sub>Record a payment → the balance hits ₱0 → the buyer sees it on their phone.</sub>
 </p>
 
 
 https://github.com/user-attachments/assets/3e0855e7-bef5-449b-92b5-18e4c8f232be
+
+<p align="center"><sub>Music: “Background Music” by lnplusmusic via Pixabay</sub></p>
 
 
 ---
