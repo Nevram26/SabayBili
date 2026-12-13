@@ -59,40 +59,6 @@ SabayBili keeps that record for you and lets each buyer see their part of it.
 - Double taps and two open tabs can't record the same payment twice.
 - Receipt photos are private and only shown through short-lived links.
 
-## Screenshots
-
-| Your dashboard | An order, from receipt to balance |
-| --- | --- |
-| <img src="docs/assets/screens/dashboard.png" alt="Dashboard with Spent with no DP, To collect and Refunds owed"> | <img src="docs/assets/screens/order.png" alt="Order page with the Japan receipt, rate and settlement card"> |
-
-| What a buyer sees (phone) | A batch on your phone |
-| --- | --- |
-| <img src="docs/assets/screens/buyer-phone.png" alt="Buyer's private link on a phone" width="320"> | <img src="docs/assets/screens/batch-phone.png" alt="Batch page on a phone" width="320"> |
-
-## Try it
-
-Open **[sabaybili.vercel.app](https://sabaybili.vercel.app)** and sign in to the shared demo:
-
-| Email | Password |
-| --- | --- |
-| `reviewer@sabaybili.demo` | `sabaybili-demo-2026` |
-
-The **Tokyo, Dec** batch starts with the guide's worked examples: Spent with no DP **₱954.80**, To collect
-**₱7,490.10**, Refunds owed **₱750.00**. Click anything; the demo is reset regularly.
-
-1. **Create batch**, open it, and **Add order** for a buyer with a peso estimate.
-2. **Record DP** (pre-filled with the DP due).
-3. **Mark bought** with the Japan receipt total, time (JST) and a photo (up to 4 MB).
-4. Enter the rate and **Set price**. The final price and fee are calculated from the receipt and rate.
-5. **Record balance payment** until the balance is ₱0, then **Hand over**.
-6. On another order, **Mark sold out**, then **Record refund**.
-7. Copy the buyer link and open it in a private window: no login, only that buyer's items.
-
-Sample buyer links:
-[Mika](https://sabaybili.vercel.app/b/mK4v9Qx2LpT7wZ1nB6cYdR3sHfJ8uAeG0iOtV5XlNqM) ·
-[Ari](https://sabaybili.vercel.app/b/aR8w3Nz6KdP1yQ4tUe7XmC2vBhJ5sLfG9iOoV0ZnTqE) ·
-[Noah](https://sabaybili.vercel.app/b/nL2x7Vb4QmR9tYe1KdC6wZp3HsJ8uAfG5iOoN0XlTqM)
-
 ## On the roadmap
 
 Deliberately left out of the first version:
